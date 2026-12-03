@@ -53,4 +53,17 @@ Paste the **latest** [`CatalogEnrich.gs`](CatalogEnrich.gs) over the project (ke
 
 ## After it works
 
-Publish this sheet to the web as CSV if you want the reviews site to consume it later. The site currently still uses the old covers sheet (`שם ספר` / `לינק`); wiring `קישור לכריכה` is a separate, later change.
+Publish this sheet to the web as CSV if you want the reviews site to consume it via `detailsCsvUrl` in `src/config.ts`.
+
+## Local Python Hub Enrichment (`enrich_hub.py`)
+
+For the unified multi-source hub (`enriched_books`, `enriched_log`, `enriched_runs`, `enriched_overrides`), use [`enrich_hub.py`](enrich_hub.py):
+
+```powershell
+python -m venv scripts\catalog-enrich\.venv
+.\scripts\catalog-enrich\.venv\Scripts\python.exe -m pip install -r scripts\catalog-enrich\requirements.txt
+.\scripts\catalog-enrich\.venv\Scripts\python.exe scripts\catalog-enrich\enrich_hub.py --dry-run --limit 10 --credentials path\to\service_account.json
+```
+
+- Reads `src_reviews_adults`, `src_new_books`, and `src_correlations_adults`, deduplicates by Agron `מזהה כותר`, and merges multiple spellings into `מפתח *` (` | `-separated).
+- Supports manual Agron ID overrides via `enriched_overrides` (`OK (override)`), logs failures to `enriched_log`, and records run stats to `enriched_runs`.

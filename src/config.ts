@@ -28,7 +28,7 @@ export const config = {
   //   "https://docs.google.com/spreadsheets/d/e/2PACX-1vTl4L0RFkLX5xrr3X3CXcs5pQUBk4Q2BG-ORm90yt8-czXZlTz3E7flpSUb-Q2vmLzC4uURw2OLRZQ5/pub?gid=437656259&single=true&output=csv",
   // TMP: Copy in yinat@gmail
   csvUrl:
-    "https://docs.google.com/spreadsheets/d/e/2PACX-1vQQMY3ThWfXw1QZ5Z7YtZVb74xqFJW7uIlC8ri9798bVUMkYmXO77PhXhZkp1VJ8-r4L53On_FyqUSS/pub?gid=437656259&single=true&output=csv",
+    "https://docs.google.com/spreadsheets/d/e/2PACX-1vTjamuODbpPllnC6XTtWcOoN-bPrBlquLIuXvqlO4nr7nlyBAHu0Dh1XGuU7M_RtLkHCq8xdk17e3JO/pub?gid=813002871&single=true&output=csv",
 
   // Public CSV of the kids reviews sheet (same "Publish to web -> CSV" flow).
   // Same columns as the adults sheet. Leave empty to disable the kids reviews.
@@ -44,7 +44,7 @@ export const config = {
   //   "https://docs.google.com/spreadsheets/d/e/2PACX-1vQyscax5CWG-5YGFP660YkB7dTbXIbRFdr1vjBiGI0WVz8cay9f552vOjeHGLv_NYHj6_X7TRRTV7CQ/pub?gid=2007793999&single=true&output=csv",
   // TMP: Copy in yinat@gmail
   detailsCsvUrl:
-    "https://docs.google.com/spreadsheets/d/e/2PACX-1vTjamuODbpPllnC6XTtWcOoN-bPrBlquLIuXvqlO4nr7nlyBAHu0Dh1XGuU7M_RtLkHCq8xdk17e3JO/pub?gid=2007793999&single=true&output=csv",
+    "https://docs.google.com/spreadsheets/d/e/2PACX-1vTjamuODbpPllnC6XTtWcOoN-bPrBlquLIuXvqlO4nr7nlyBAHu0Dh1XGuU7M_RtLkHCq8xdk17e3JO/pub?gid=1102970655&single=true&output=csv",
 
   // General contact address for the library, shown as a "contact" mailto link
   // in the footer. Leave empty to hide the footer contact link.
@@ -73,7 +73,8 @@ export const DETAILS_HEADER_MAP = {
   cover: "קישור לכריכה",
   summary: "תקציר",
   genre: "סוגה",
-  status: "סטטוס עדכון",
+  reviewsKey: "מפתח ביקורות",
+  status: "סטטוס ביקורות",
 } as const;
 
 // Maps the sheet's Hebrew column headers to internal field names. If your form

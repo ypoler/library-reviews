@@ -351,24 +351,33 @@ function detailsFromCsv(csv: string): Map<string, CatalogDetails> {
   const catalogUrlCol = col_(headers, DETAILS_HEADER_MAP.catalogUrl, (h) =>
     h.includes("קטלוג"),
   );
+  const reviewsKeyCol = col_(headers, DETAILS_HEADER_MAP.reviewsKey, (h) =>
+    h.includes("מפתח ביקורות"),
+  );
   const statusCol = col_(headers, DETAILS_HEADER_MAP.status, (h) =>
-    h.includes("סטטוס"),
+    h.includes("סטטוס ביקורות") || h.includes("סטטוס"),
   );
 
   const map = new Map<string, CatalogDetails>();
   for (const row of parsed.data) {
     const status = (statusCol ? row[statusCol] : "")?.trim() ?? "";
-    if (status && status !== "OK") continue;
+    if (status && !status.startsWith("OK")) continue;
     const book = (bookCol ? row[bookCol] : "")?.trim() ?? "";
     if (!book) continue;
     const catalogUrlRaw = (catalogUrlCol ? row[catalogUrlCol] : "")?.trim() ?? "";
-    map.set(normalizeTitle(book), {
+    const entry: CatalogDetails = {
       author: (authorCol ? row[authorCol] : "")?.trim() ?? "",
       coverUrl: toImageUrl((coverCol ? row[coverCol] : "")?.trim() ?? ""),
       summary: (summaryCol ? row[summaryCol] : "")?.trim() ?? "",
       genre: (genreCol ? row[genreCol] : "")?.trim() ?? "",
       catalogUrl: isHttpUrl(catalogUrlRaw) ? catalogUrlRaw : "",
-    });
+    };
+    map.set(normalizeTitle(book), entry);
+    const rawKeys = (reviewsKeyCol ? row[reviewsKeyCol] : "")?.trim() ?? "";
+    for (const k of rawKeys.split(" | ")) {
+      const trimmed = k.trim();
+      if (trimmed) map.set(normalizeTitle(trimmed), entry);
+    }
   }
   return map;
 }

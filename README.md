@@ -81,7 +81,12 @@ that filters approved rows (e.g. a checkbox column a librarian ticks), and point
 Set `detailsCsvUrl` to a published sheet with catalog-enriched book details
 (author, cover image link, summary, genre, catalog link — Google Drive links are
 converted to a viewable thumbnail automatically). Titles are matched
-whitespace/case-insensitively. Leave empty to give every book its colored tile.
+whitespace/case-insensitively (including ` | `-separated keys in `מפתח ביקורות`).
+Leave empty to give every book its colored tile.
+
+See [`scripts/catalog-enrich/README.md`](scripts/catalog-enrich/README.md) for
+both the Apps Script (`CatalogEnrich.gs`) and the local Python hub enrichment
+script (`enrich_hub.py`).
 
 A separate catalog-enrichment script (Google Apps Script) can fill a **new**
 sheet from the Agron catalog (cover, summary, genre) using titles from the
