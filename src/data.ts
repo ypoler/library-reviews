@@ -1,8 +1,6 @@
 import Papa from "papaparse";
-import { config, COVERS_HEADER_MAP, DETAILS_HEADER_MAP, HEADER_MAP, rankByValue } from "./config";
+import { config, DETAILS_HEADER_MAP, HEADER_MAP, rankByValue } from "./config";
 import type { BookGroup, Review } from "./types";
-
-const COVERS_CACHE_KEY = "library-reviews-covers-v1";
 
 type CacheShape = {
   fetchedAt: number;
@@ -279,11 +277,10 @@ export function prefetchReviews(): void {
       /* will retry when the reviews page loads */
     });
   }
-  fetchFreshCovers().catch(() => {});
   fetchFreshDetails().catch(() => {});
 }
 
-// --- Book covers (optional second sheet) -----------------------------------
+// --- Title / author / URL helpers ------------------------------------------
 
 // Normalizes a book title for matching between the two sheets: trims, collapses
 // inner whitespace, and lowercases (harmless for Hebrew, helps mixed text).
@@ -326,92 +323,6 @@ export function toImageUrl(raw: string): string {
     url.match(/\/d\/([-\w]{20,})/)?.[1];
   if (id) return `https://drive.google.com/thumbnail?id=${id}&sz=w600`;
   return isHttpUrl(url) ? url : "";
-}
-
-function coversFromCsv(csv: string): Map<string, string> {
-  const parsed = Papa.parse<Record<string, string>>(csv, {
-    header: true,
-    skipEmptyLines: true,
-  });
-  const headers = parsed.meta.fields ?? [];
-
-  // Prefer the configured headers; fall back to detecting sensible columns so a
-  // slightly different header text still works.
-  const bookCol =
-    headers.find((h) => h === COVERS_HEADER_MAP.book) ??
-    headers.find((h) => h.includes("ספר")) ??
-    headers[0];
-  const coverCol =
-    headers.find((h) => h === COVERS_HEADER_MAP.cover) ??
-    headers.find((h) => /קישור|תמונה|כריכה|לינק|link|url|cover/i.test(h));
-
-  const map = new Map<string, string>();
-  for (const row of parsed.data) {
-    const book = (bookCol ? row[bookCol] : "")?.trim() ?? "";
-    let link = (coverCol ? row[coverCol] : "")?.trim() ?? "";
-    // Last resort: any cell that looks like a URL.
-    if (!link) {
-      link = Object.values(row).find((v) => /https?:\/\//.test(v ?? "")) ?? "";
-    }
-    if (!book || !link) continue;
-    map.set(normalizeTitle(book), toImageUrl(link));
-  }
-  return map;
-}
-
-let memCovers: Map<string, string> | null = null;
-let coversInflight: Promise<Map<string, string>> | null = null;
-
-// Instant cover map from memory/localStorage (empty if none cached yet).
-export function getCachedCovers(): Map<string, string> {
-  if (memCovers) return memCovers;
-  try {
-    const raw = localStorage.getItem(COVERS_CACHE_KEY);
-    if (raw) {
-      memCovers = coversFromCsv((JSON.parse(raw) as CacheShape).csv);
-      return memCovers;
-    }
-  } catch {
-    /* ignore */
-  }
-  return new Map();
-}
-
-// Fetches the covers sheet (if configured) and updates caches. Resolves to an
-// empty map when covers are disabled or the fetch fails.
-export function fetchFreshCovers(): Promise<Map<string, string>> {
-  if (!config.coversCsvUrl) return Promise.resolve(new Map());
-  if (coversInflight) return coversInflight;
-  coversInflight = (async () => {
-    try {
-      const res = await fetch(config.coversCsvUrl, { redirect: "follow" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const csv = await res.text();
-      try {
-        const payload: CacheShape = { fetchedAt: Date.now(), csv };
-        localStorage.setItem(COVERS_CACHE_KEY, JSON.stringify(payload));
-      } catch {
-        /* best-effort */
-      }
-      memCovers = coversFromCsv(csv);
-      return memCovers;
-    } finally {
-      coversInflight = null;
-    }
-  })();
-  return coversInflight;
-}
-
-// Looks up a book's cover image URL from the covers map (or undefined).
-export function coverForBook(
-  covers: Map<string, string>,
-  book: string,
-  details?: Map<string, CatalogDetails>,
-): string | undefined {
-  const key = normalizeTitle(book);
-  const fromDetails = details?.get(key)?.coverUrl;
-  if (fromDetails) return fromDetails;
-  return covers.get(key);
 }
 
 const DETAILS_CACHE_KEY = "library-reviews-catalog-details-v1";

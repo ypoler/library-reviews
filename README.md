@@ -26,8 +26,7 @@ book.
   footer) with combined adults + kids totals and breakdowns — book/review/reader
   counts, rank distribution, genre distribution, most-reviewed books, most active
   readers, and reviews per month.
-- **Book covers** pulled from a separate published "covers" sheet, with a
-  colored gradient tile as a graceful fallback when no cover exists.
+- **Book covers & catalog details** pulled from a published catalog-details sheet (`detailsCsvUrl`), with a colored gradient tile as a graceful fallback when no cover exists.
 - **Embedded review form** (`/write`) that renders the Google Form in-page,
   pinned to Hebrew (`hl=iw`) so it stays right-to-left.
 - **Dark / light / system** theme toggle.
@@ -50,13 +49,13 @@ Everything you need to change lives in [`src/config.ts`](src/config.ts):
 | `csvUrl`                    | Public CSV of the adults responses sheet (see below)                       |
 | `kidsFormUrl`               | Public "fill the form" URL for the kids section (leave empty to disable)    |
 | `kidsCsvUrl`                | Public CSV of the kids responses sheet (leave empty to disable)            |
-| `coversCsvUrl`              | Public CSV of a separate covers sheet (leave empty to disable covers)      |
+| `detailsCsvUrl`             | Public CSV of catalog-enriched book details (leave empty to skip)          |
 | `contactEmail`              | Library email for the footer "צור קשר" mailto link (empty to hide)         |
 | `accessibilityContactEmail` | Email shown on the accessibility statement page for reporting issues       |
 | `accessibilityWidget`       | `true`/`false` — show the self-hosted Legilo accessibility toolbar         |
 | `pageSize`                  | How many book cards to show before "load more"                             |
 | `HEADER_MAP`                | Maps the responses sheet's Hebrew column headers to internal fields        |
-| `COVERS_HEADER_MAP`         | Maps the covers sheet's headers (`book` title → `cover` image link)        |
+| `DETAILS_HEADER_MAP`        | Maps the catalog-details sheet's headers (`book`, `author`, `cover`, etc.) |
 | `RANK_LEVELS`               | The rank options in order (best → worst) with colors                       |
 
 Hebrew UI text lives in [`src/strings.ts`](src/strings.ts).
@@ -77,10 +76,10 @@ To gate which reviews appear, keep a separate **"Published"** tab in the sheet
 that filters approved rows (e.g. a checkbox column a librarian ticks), and point
 `csvUrl` at that published tab instead of the raw responses.
 
-### Covers (optional)
+### Catalog details & covers (optional)
 
-Set `coversCsvUrl` to a second published sheet mapping a book title to a public
-image link (a direct image URL or a Google Drive share link — Drive links are
+Set `detailsCsvUrl` to a published sheet with catalog-enriched book details
+(author, cover image link, summary, genre, catalog link — Google Drive links are
 converted to a viewable thumbnail automatically). Titles are matched
 whitespace/case-insensitively. Leave empty to give every book its colored tile.
 

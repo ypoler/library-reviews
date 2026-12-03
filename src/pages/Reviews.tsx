@@ -6,12 +6,9 @@ import {
   ADULTS_SOURCE,
   KIDS_SOURCE,
   applyCatalogDetails,
-  coverForBook,
-  fetchFreshCovers,
   fetchFreshDetails,
   fetchFreshReviews,
   formatAuthorDisplay,
-  getCachedCovers,
   getCachedDetails,
   getCachedReviews,
   groupByBook,
@@ -47,9 +44,6 @@ export function Reviews({ variant = "adults" }: { variant?: "adults" | "kids" })
     "loading",
   );
   const [reviews, setReviews] = useState<Review[]>([]);
-  const [covers, setCovers] = useState<Map<string, string>>(() =>
-    getCachedCovers(),
-  );
   const [details, setDetails] = useState(() => getCachedDetails());
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<Scope>("all");
@@ -75,14 +69,6 @@ export function Reviews({ variant = "adults" }: { variant?: "adults" | "kids" })
       })
       .catch(() => {
         if (!cached) setStatus("error");
-      });
-
-    fetchFreshCovers()
-      .then((fresh) => {
-        if (fresh.size > 0) setCovers(fresh);
-      })
-      .catch(() => {
-        /* covers are optional */
       });
 
     fetchFreshDetails()
@@ -327,7 +313,7 @@ export function Reviews({ variant = "adults" }: { variant?: "adults" | "kids" })
               <BookCard
                 key={g.key}
                 group={g}
-                coverUrl={coverForBook(covers, g.book, details)}
+                coverUrl={details.get(g.key)?.coverUrl || undefined}
               />
             ))}
           </div>

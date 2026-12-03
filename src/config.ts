@@ -32,14 +32,8 @@ export const config = {
   kidsCsvUrl:
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vQoh_rqxOaJQaxGx3E_RPS61BkyjP3OAh_s2EoJZkmQI-b9P48uP8T2lorPGxdD-33XfByxlrYFT5lB/pub?gid=564123315&single=true&output=csv",
 
-  // Optional: published CSV (File -> Share -> Publish to web -> CSV) of a
-  // separate "covers" sheet that maps a book name to a cover image link.
-  // Leave empty to disable covers (every book uses its colored tile).
-  coversCsvUrl:
-    "https://docs.google.com/spreadsheets/d/e/2PACX-1vRn2ecMWh1sS8oo80YGQxdw8HryCTHG7CMBXsuchN_48dNV2PltK_IgPvrl3sPSo9ODtwiRdp-6eh65/pub?gid=0&single=true&output=csv",
-
   // Published CSV of catalog-enriched book details (OK rows). Leave empty to
-  // skip. Author, genre, and cover from this sheet override reviews/covers.
+  // skip. Author, genre, and cover from this sheet override reviews.
   detailsCsvUrl:
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vQyscax5CWG-5YGFP660YkB7dTbXIbRFdr1vjBiGI0WVz8cay9f552vOjeHGLv_NYHj6_X7TRRTV7CQ/pub?gid=2007793999&single=true&output=csv",
 
@@ -60,14 +54,6 @@ export const config = {
 
   // How many book cards to show per "page" before "load more".
   pageSize: 24,
-} as const;
-
-// Column headers in the covers sheet. `book` must match the book title as it
-// appears in the reviews (matching is whitespace/case-insensitive). `cover`
-// holds the image link (a Google Drive share link or any direct image URL).
-export const COVERS_HEADER_MAP = {
-  book: "שם ספר",
-  cover: "לינק",
 } as const;
 
 export const DETAILS_HEADER_MAP = {
