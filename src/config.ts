@@ -24,18 +24,27 @@ export const config = {
   // This endpoint sends `cache-control: max-age=300`, so the browser caches it for
   // ~5 min and repeat loads are instant. New form responses appear within a few
   // minutes (Google's publish refresh interval).
+  // csvUrl:
+  //   "https://docs.google.com/spreadsheets/d/e/2PACX-1vTl4L0RFkLX5xrr3X3CXcs5pQUBk4Q2BG-ORm90yt8-czXZlTz3E7flpSUb-Q2vmLzC4uURw2OLRZQ5/pub?gid=437656259&single=true&output=csv",
+  // TMP: Copy in yinat@gmail
   csvUrl:
-    "https://docs.google.com/spreadsheets/d/e/2PACX-1vTl4L0RFkLX5xrr3X3CXcs5pQUBk4Q2BG-ORm90yt8-czXZlTz3E7flpSUb-Q2vmLzC4uURw2OLRZQ5/pub?gid=437656259&single=true&output=csv",
+    "https://docs.google.com/spreadsheets/d/e/2PACX-1vQQMY3ThWfXw1QZ5Z7YtZVb74xqFJW7uIlC8ri9798bVUMkYmXO77PhXhZkp1VJ8-r4L53On_FyqUSS/pub?gid=437656259&single=true&output=csv",
 
   // Public CSV of the kids reviews sheet (same "Publish to web -> CSV" flow).
   // Same columns as the adults sheet. Leave empty to disable the kids reviews.
+  // kidsCsvUrl:
+  //   "https://docs.google.com/spreadsheets/d/e/2PACX-1vQoh_rqxOaJQaxGx3E_RPS61BkyjP3OAh_s2EoJZkmQI-b9P48uP8T2lorPGxdD-33XfByxlrYFT5lB/pub?gid=564123315&single=true&output=csv",
+  // TMP: Copy in yinat@gmail
   kidsCsvUrl:
-    "https://docs.google.com/spreadsheets/d/e/2PACX-1vQoh_rqxOaJQaxGx3E_RPS61BkyjP3OAh_s2EoJZkmQI-b9P48uP8T2lorPGxdD-33XfByxlrYFT5lB/pub?gid=564123315&single=true&output=csv",
+    "https://docs.google.com/spreadsheets/d/e/2PACX-1vSPSevxlynsJxxicXBaBoIoCg3kOxWlHSmaJ7rPmoI2a-4N-tKj5LRmWLSvkOCMwjuEeJsawfK8F-Tu/pub?gid=564123315&single=true&output=csv",
 
   // Published CSV of catalog-enriched book details (OK rows). Leave empty to
   // skip. Author, genre, and cover from this sheet override reviews.
+  // detailsCsvUrl:
+  //   "https://docs.google.com/spreadsheets/d/e/2PACX-1vQyscax5CWG-5YGFP660YkB7dTbXIbRFdr1vjBiGI0WVz8cay9f552vOjeHGLv_NYHj6_X7TRRTV7CQ/pub?gid=2007793999&single=true&output=csv",
+  // TMP: Copy in yinat@gmail
   detailsCsvUrl:
-    "https://docs.google.com/spreadsheets/d/e/2PACX-1vQyscax5CWG-5YGFP660YkB7dTbXIbRFdr1vjBiGI0WVz8cay9f552vOjeHGLv_NYHj6_X7TRRTV7CQ/pub?gid=2007793999&single=true&output=csv",
+    "https://docs.google.com/spreadsheets/d/e/2PACX-1vTjamuODbpPllnC6XTtWcOoN-bPrBlquLIuXvqlO4nr7nlyBAHu0Dh1XGuU7M_RtLkHCq8xdk17e3JO/pub?gid=2007793999&single=true&output=csv",
 
   // General contact address for the library, shown as a "contact" mailto link
   // in the footer. Leave empty to hide the footer contact link.
