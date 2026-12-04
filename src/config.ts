@@ -46,6 +46,9 @@ export const config = {
   detailsCsvUrl:
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vTjamuODbpPllnC6XTtWcOoN-bPrBlquLIuXvqlO4nr7nlyBAHu0Dh1XGuU7M_RtLkHCq8xdk17e3JO/pub?gid=1102970655&single=true&output=csv",
 
+  // Published CSV of the src_new_books tab. Leave empty to disable.
+  newBooksCsvUrl: "",
+
   // General contact address for the library, shown as a "contact" mailto link
   // in the footer. Leave empty to hide the footer contact link.
   contactEmail: "sifria2@gmail.com",
@@ -74,7 +77,14 @@ export const DETAILS_HEADER_MAP = {
   summary: "תקציר",
   genre: "סוגה",
   reviewsKey: "מפתח ביקורות",
+  newBooksKey: "מפתח ספרים חדשים",
   status: "סטטוס ביקורות",
+} as const;
+
+export const NEW_BOOKS_HEADER_MAP = {
+  book: "כותר",
+  author: "מחבר/ת",
+  month: "חודש",
 } as const;
 
 // Maps the sheet's Hebrew column headers to internal field names. If your form

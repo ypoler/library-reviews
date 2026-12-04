@@ -1,5 +1,11 @@
 import Papa from "papaparse";
-import { config, DETAILS_HEADER_MAP, HEADER_MAP, rankByValue } from "./config";
+import {
+  config,
+  DETAILS_HEADER_MAP,
+  HEADER_MAP,
+  NEW_BOOKS_HEADER_MAP,
+  rankByValue,
+} from "./config";
 import type { BookGroup, Review } from "./types";
 
 type CacheShape = {
@@ -278,6 +284,7 @@ export function prefetchReviews(): void {
     });
   }
   fetchFreshDetails().catch(() => {});
+  fetchFreshNewBooks().catch(() => {});
 }
 
 // --- Title / author / URL helpers ------------------------------------------
@@ -354,6 +361,9 @@ function detailsFromCsv(csv: string): Map<string, CatalogDetails> {
   const reviewsKeyCol = col_(headers, DETAILS_HEADER_MAP.reviewsKey, (h) =>
     h.includes("מפתח ביקורות"),
   );
+  const newBooksKeyCol = col_(headers, DETAILS_HEADER_MAP.newBooksKey, (h) =>
+    h.includes("מפתח ספרים חדשים"),
+  );
   const statusCol = col_(headers, DETAILS_HEADER_MAP.status, (h) =>
     h.includes("סטטוס ביקורות") || h.includes("סטטוס"),
   );
@@ -373,10 +383,12 @@ function detailsFromCsv(csv: string): Map<string, CatalogDetails> {
       catalogUrl: isHttpUrl(catalogUrlRaw) ? catalogUrlRaw : "",
     };
     map.set(normalizeTitle(book), entry);
-    const rawKeys = (reviewsKeyCol ? row[reviewsKeyCol] : "")?.trim() ?? "";
-    for (const k of rawKeys.split(" | ")) {
-      const trimmed = k.trim();
-      if (trimmed) map.set(normalizeTitle(trimmed), entry);
+    for (const col of [reviewsKeyCol, newBooksKeyCol]) {
+      const rawKeys = (col ? row[col] : "")?.trim() ?? "";
+      for (const k of rawKeys.split(" | ")) {
+        const trimmed = k.trim();
+        if (trimmed) map.set(normalizeTitle(trimmed), entry);
+      }
     }
   }
   return map;
@@ -422,4 +434,80 @@ export function fetchFreshDetails(): Promise<Map<string, CatalogDetails>> {
     }
   })();
   return detailsInflight;
+}
+
+// --- New books (src_new_books) ---------------------------------------------
+
+export type NewBook = {
+  book: string;
+  author: string;
+  month: string;
+};
+
+const NEW_BOOKS_CACHE_KEY = "library-reviews-new-books-v1";
+
+function newBooksFromCsv(csv: string): NewBook[] {
+  const parsed = Papa.parse<Record<string, string>>(csv, {
+    header: true,
+    skipEmptyLines: true,
+  });
+  const headers = parsed.meta.fields ?? [];
+  const bookCol = col_(headers, NEW_BOOKS_HEADER_MAP.book, (h) => h.includes("כותר"));
+  const authorCol = col_(headers, NEW_BOOKS_HEADER_MAP.author, (h) => h.includes("מחבר"));
+  const monthCol = col_(headers, NEW_BOOKS_HEADER_MAP.month, (h) => h.includes("חודש"));
+
+  const items: NewBook[] = [];
+  for (const row of parsed.data) {
+    const book = (bookCol ? row[bookCol] : "")?.trim() ?? "";
+    const month = (monthCol ? row[monthCol] : "")?.trim() ?? "";
+    if (!book || !month) continue;
+    items.push({
+      book,
+      author: (authorCol ? row[authorCol] : "")?.trim() ?? "",
+      month,
+    });
+  }
+  return items;
+}
+
+let memNewBooks: NewBook[] | null = null;
+let newBooksInflight: Promise<NewBook[]> | null = null;
+
+export function getCachedNewBooks(): NewBook[] {
+  if (memNewBooks) return memNewBooks;
+  try {
+    const raw = localStorage.getItem(NEW_BOOKS_CACHE_KEY);
+    if (raw) {
+      memNewBooks = newBooksFromCsv((JSON.parse(raw) as CacheShape).csv);
+      return memNewBooks;
+    }
+  } catch {
+    /* ignore */
+  }
+  return [];
+}
+
+export function fetchFreshNewBooks(): Promise<NewBook[]> {
+  if (!config.newBooksCsvUrl) return Promise.resolve([]);
+  if (newBooksInflight) return newBooksInflight;
+  newBooksInflight = (async () => {
+    try {
+      const res = await fetch(config.newBooksCsvUrl, { redirect: "follow" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const csv = await res.text();
+      try {
+        localStorage.setItem(
+          NEW_BOOKS_CACHE_KEY,
+          JSON.stringify({ fetchedAt: Date.now(), csv } satisfies CacheShape),
+        );
+      } catch {
+        /* best-effort */
+      }
+      memNewBooks = newBooksFromCsv(csv);
+      return memNewBooks;
+    } finally {
+      newBooksInflight = null;
+    }
+  })();
+  return newBooksInflight;
 }

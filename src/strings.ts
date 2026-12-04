@@ -40,6 +40,12 @@ export const t = {
   browseReviews: "עיון בביקורות",
   browseReviewsKids: "עיון בביקורות — ספרי ילדים ונוער",
   browseReviewsSub: "חיפוש ועיון בביקורות של הקוראים",
+  newBooksTitle: "ספרים חדשים",
+  newBooksSub: "ספרים חדשים שהגיעו לספרייה לפי חודש",
+  newBooksEmpty: "אין ספרים חדשים להצגה.",
+  newBooksColCover: "כריכה",
+  newBooksColBook: "שם הספר",
+  newBooksColAuthor: "מחבר/ת",
   formUnavailable: "קישור הטופס יתווסף בקרוב",
 
   // Home sections
