@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { config } from "../config";
 import { formatAuthorDisplay, isHttpUrl } from "../data";
 import type { Review } from "../types";
 import { GenreBadge } from "./GenreBadge";
@@ -135,8 +136,8 @@ export function BookModal({
                 <GenreBadge value={genre} />
               </div>
             )}
-            {catalogUrl && isHttpUrl(catalogUrl) && (
-              <div className="mt-3">
+            <div className="mt-3 flex flex-wrap gap-2">
+              {catalogUrl && isHttpUrl(catalogUrl) && (
                 <a
                   href={catalogUrl}
                   target="_blank"
@@ -145,8 +146,18 @@ export function BookModal({
                 >
                   לצפייה בקטלוג הספרייה ↗
                 </a>
-              </div>
-            )}
+              )}
+              {config.formUrl && (
+                <a
+                  href={`${config.formUrl}?usp=pp_url&hl=iw&entry.148200937=${encodeURIComponent(book)}${displayAuthor ? `&entry.1114400297=${encodeURIComponent(displayAuthor)}` : ""}`}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100 dark:border-stone-600 dark:bg-stone-700 dark:text-stone-100 dark:hover:bg-stone-600"
+                >
+                  כתיבת ביקורת ✍️
+                </a>
+              )}
+            </div>
           </div>
         </div>
 
