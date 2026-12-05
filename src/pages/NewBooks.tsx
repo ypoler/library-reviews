@@ -16,6 +16,35 @@ import {
 import { t } from "../strings";
 import type { Review } from "../types";
 
+const HEBREW_MONTHS: Record<string, number> = {
+  ינואר: 1,
+  פברואר: 2,
+  מרץ: 3,
+  מרס: 3,
+  אפריל: 4,
+  מאי: 5,
+  יוני: 6,
+  יולי: 7,
+  אוגוסט: 8,
+  ספטמבר: 9,
+  אוקטובר: 10,
+  נובמבר: 11,
+  דצמבר: 12,
+};
+
+function parseHebrewMonth(label: string): number {
+  const yearMatch = label.match(/\b(\d{4})\b/);
+  const year = yearMatch ? Number(yearMatch[1]) : 0;
+  let month = 0;
+  for (const [name, num] of Object.entries(HEBREW_MONTHS)) {
+    if (label.includes(name)) {
+      month = num;
+      break;
+    }
+  }
+  return year > 0 && month > 0 ? year * 100 + month : -1;
+}
+
 export function NewBooks() {
   const [books, setBooks] = useState<NewBook[]>(() => getCachedNewBooks());
   const [details, setDetails] = useState(() => getCachedDetails());
@@ -57,7 +86,13 @@ export function NewBooks() {
     return map;
   }, [books]);
 
-  const months = useMemo(() => [...byMonth.keys()], [byMonth]);
+  const months = useMemo(
+    () =>
+      [...byMonth.keys()].sort(
+        (a, b) => parseHebrewMonth(b) - parseHebrewMonth(a),
+      ),
+    [byMonth],
+  );
   const activeMonth =
     selectedMonth && byMonth.has(selectedMonth) ? selectedMonth : months[0] ?? "";
   const activeBooks = activeMonth ? byMonth.get(activeMonth) ?? [] : [];
