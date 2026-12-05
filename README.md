@@ -12,6 +12,13 @@ book.
 
 ## Features
 
+- **New books (`ספרים חדשים` / `/new-books`):** monthly view sorted descending by
+  Hebrew month and year, displayed as book cards with covers, genre badges, and
+  review counts.
+- **Book modal (`BookModal`):** clicking any book card on `/reviews`,
+  `/kids-reviews`, or `/new-books` opens a responsive popup with cover, author,
+  genre, expandable summary (`תקציר`), Agron catalog link, pre-filled review
+  form link, and collapsible reader reviews.
 - **Browse & search** reviews grouped by book, with colored rank badges and an
   average rank per book. Sorted **highest-rank first** by default (newest breaks
   ties).
@@ -49,7 +56,8 @@ Everything you need to change lives in [`src/config.ts`](src/config.ts):
 | `reviewAdultsCsvUrl`        | Public CSV of the adults responses sheet (see below)                       |
 | `formNewReviewKidsUrl`      | Public "fill the form" URL for the kids section (leave empty to disable)    |
 | `reviewKidsCsvUrl`          | Public CSV of the kids responses sheet (leave empty to disable)            |
-| `detailsCsvUrl`             | Public CSV of catalog-enriched book details (leave empty to skip)          |
+| `detailsCsvUrl`             | Public CSV of catalog-enriched book details (`enriched_books`)             |
+| `newBooksCsvUrl`            | Public CSV of the `src_new_books` tab (leave empty to disable `/new-books`) |
 | `contactEmail`              | Library email for the footer "צור קשר" mailto link (empty to hide)         |
 | `accessibilityContactEmail` | Email shown on the accessibility statement page for reporting issues       |
 | `accessibilityWidget`       | `true`/`false` — show the self-hosted Legilo accessibility toolbar         |

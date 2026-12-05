@@ -65,5 +65,5 @@ python -m venv scripts\catalog-enrich\.venv
 .\scripts\catalog-enrich\.venv\Scripts\python.exe scripts\catalog-enrich\enrich_hub.py --dry-run --limit 10 --credentials path\to\service_account.json
 ```
 
-- Reads `src_reviews_adults`, `src_new_books`, and `src_correlations_adults`, deduplicates by Agron `מזהה כותר`, and merges multiple spellings into `מפתח *` (` | `-separated).
+- Reads `src_reviews_adults` (`ביקורות-מבוגרים`), `src_reviews_kids` (`ביקורות-ילדים`), `src_new_books` (`ספרים חדשים`), `src_correlations_adults` (`ליפט-מבוגרים`), and `src_correlations_kids` (`ליפט-ילדים`), deduplicates by Agron `מזהה כותר`, and merges multiple spellings into `מפתח *` (` | `-separated).
 - Supports manual Agron ID overrides via `enriched_overrides` (`OK (override)`), logs failures to `enriched_log`, and records run stats to `enriched_runs`.
