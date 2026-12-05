@@ -1,6 +1,14 @@
 import { useEffect, useState } from "react";
 import { formatAuthorDisplay, isHttpUrl } from "../data";
+import type { Review } from "../types";
 import { GenreBadge } from "./GenreBadge";
+import { RankBadge } from "./RankBadge";
+
+const dateFmt = new Intl.DateTimeFormat("he-IL", {
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+});
 
 const COVER_GRADIENTS = [
   "from-rose-500 to-rose-700",
@@ -30,6 +38,8 @@ export type BookModalProps = {
   summary?: string;
   genre?: string;
   catalogUrl?: string;
+  reviews?: Review[];
+  defaultReviewsOpen?: boolean;
   onClose: () => void;
 };
 
@@ -40,9 +50,13 @@ export function BookModal({
   summary,
   genre,
   catalogUrl,
+  reviews,
+  defaultReviewsOpen = false,
   onClose,
 }: BookModalProps) {
   const [imgFailed, setImgFailed] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const [reviewsOpen, setReviewsOpen] = useState(defaultReviewsOpen);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -142,11 +156,68 @@ export function BookModal({
               תקציר
             </h3>
             <p
-              className="whitespace-pre-line text-sm leading-relaxed text-stone-700 dark:text-stone-200"
+              className={`whitespace-pre-line text-sm leading-relaxed text-stone-700 dark:text-stone-200 ${
+                summaryOpen ? "" : "line-clamp-3"
+              }`}
               dir="auto"
             >
               {summary}
             </p>
+            {(summary.length > 160 || summary.includes("\n")) && (
+              <button
+                type="button"
+                onClick={() => setSummaryOpen((v) => !v)}
+                className="mt-1 text-xs font-medium text-amber-800 hover:underline dark:text-amber-300"
+              >
+                {summaryOpen ? "הצג פחות" : "הצג עוד"}
+              </button>
+            )}
+          </div>
+        )}
+
+        {reviews && reviews.length > 0 && (
+          <div className="mt-4 border-t border-amber-200/70 pt-3 text-right dark:border-stone-700">
+            <button
+              type="button"
+              onClick={() => setReviewsOpen((v) => !v)}
+              aria-expanded={reviewsOpen}
+              className="flex w-full items-center justify-between text-xs font-semibold text-amber-800 hover:text-amber-900 dark:text-amber-300 dark:hover:text-amber-200"
+            >
+              <span>
+                {reviews.length === 1
+                  ? "ביקורת אחת קיימת"
+                  : `${reviews.length} ביקורות קיימות`}
+              </span>
+              <span aria-hidden>{reviewsOpen ? "▴" : "▾"}</span>
+            </button>
+
+            {reviewsOpen && (
+              <div className="mt-3 space-y-3">
+                {reviews.map((r) => (
+                  <div
+                    key={r.id}
+                    className="rounded-lg border border-amber-100 bg-amber-50/40 p-3 text-sm dark:border-stone-700 dark:bg-stone-900/40"
+                  >
+                    <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                      {r.rank && <RankBadge value={r.rank} />}
+                      <span className="text-xs text-stone-500 dark:text-stone-400">
+                        {[r.reader, r.date ? dateFmt.format(r.date) : ""]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </div>
+                    {r.review && (
+                      <p
+                        className="whitespace-pre-line text-stone-700 dark:text-stone-200"
+                        dir="auto"
+                      >
+                        {r.review}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>

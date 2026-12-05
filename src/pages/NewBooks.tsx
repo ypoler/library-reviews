@@ -1,19 +1,27 @@
 import { useEffect, useMemo, useState } from "react";
 import { BookModal } from "../components/BookModal";
 import {
+  ADULTS_SOURCE,
   fetchFreshDetails,
   fetchFreshNewBooks,
+  fetchFreshReviews,
   formatAuthorDisplay,
   getCachedDetails,
   getCachedNewBooks,
+  getCachedReviews,
+  groupByBook,
   normalizeTitle,
   type NewBook,
 } from "../data";
 import { t } from "../strings";
+import type { Review } from "../types";
 
 export function NewBooks() {
   const [books, setBooks] = useState<NewBook[]>(() => getCachedNewBooks());
   const [details, setDetails] = useState(() => getCachedDetails());
+  const [reviews, setReviews] = useState<Review[]>(
+    () => getCachedReviews(ADULTS_SOURCE) ?? [],
+  );
   const [selectedMonth, setSelectedMonth] = useState<string>("");
   const [activeBook, setActiveBook] = useState<NewBook | null>(null);
 
@@ -26,7 +34,18 @@ export function NewBooks() {
         if (fresh.size > 0) setDetails(fresh);
       })
       .catch(() => {});
+    fetchFreshReviews(ADULTS_SOURCE)
+      .then((fresh) => setReviews(fresh))
+      .catch(() => {});
   }, []);
+
+  const reviewsByBook = useMemo(() => {
+    const map = new Map<string, Review[]>();
+    for (const g of groupByBook(reviews)) {
+      map.set(g.key, g.reviews);
+    }
+    return map;
+  }, [reviews]);
 
   const byMonth = useMemo(() => {
     const map = new Map<string, NewBook[]>();
@@ -149,6 +168,8 @@ export function NewBooks() {
             summary={d?.summary}
             genre={d?.genre}
             catalogUrl={d?.catalogUrl}
+            reviews={reviewsByBook.get(normalizeTitle(activeBook.book))}
+            defaultReviewsOpen={false}
             onClose={() => setActiveBook(null)}
           />
         );
