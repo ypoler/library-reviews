@@ -54,9 +54,17 @@ HUB_HEADERS = [
 COL = {name: idx for idx, name in enumerate(HUB_HEADERS)}
 
 SOURCES = {
-    "reviews": {
-        "label": "ביקורות",
+    "reviews_adults": {
+        "label": "ביקורות-מבוגרים",
         "tab": "src_reviews_adults",
+        "title_col": "שם הספר",
+        "author_col": "שם הסופר",
+        "key_col": "מפתח ביקורות",
+        "status_col": "סטטוס ביקורות",
+    },
+    "reviews_kids": {
+        "label": "ביקורות-ילדים",
+        "tab": "src_reviews_kids",
         "title_col": "שם הספר",
         "author_col": "שם הסופר",
         "key_col": "מפתח ביקורות",
@@ -70,9 +78,17 @@ SOURCES = {
         "key_col": "מפתח ספרים חדשים",
         "status_col": "סטטוס ספרים חדשים",
     },
-    "correlations": {
-        "label": "ליפט",
+    "correlations_adults": {
+        "label": "ליפט-מבוגרים",
         "tab": "src_correlations_adults",
+        "title_cols": ["כותר מקורי", "כותר מקור", "כותר מומלץ"],
+        "author_col": None,
+        "key_col": "מפתח ליפט",
+        "status_col": "סטטוס ליפט",
+    },
+    "correlations_kids": {
+        "label": "ליפט-ילדים",
+        "tab": "src_correlations_kids",
         "title_cols": ["כותר מקורי", "כותר מקור", "כותר מומלץ"],
         "author_col": None,
         "key_col": "מפתח ליפט",
@@ -204,9 +220,18 @@ def fetch_details(session: requests.Session, title_no: str, fallback_cover: str)
         genre = field_after("ז'אנר:") or field_after("ז'אנר")
 
     cover = ""
-    cm = re.search(r'ext_image\.php\?q=([^"\'<>]+)', page, re.I)
+    cm = (
+        re.search(r'id="titleimg0"[^>]+src=["\']([^"\']+)["\']', page, re.I)
+        or re.search(r'src=["\']([^"\']+)["\'][^>]+class=["\']agron-book-cover', page, re.I)
+        or re.search(r'ext_image\.php\?q=([^"\'<>]+)', page, re.I)
+    )
     if cm:
-        cover = f"https://master.library.org.il/ext_image.php?q={cm.group(1).strip()}"
+        raw_cover = cm.group(1).strip()
+        cover = (
+            f"https://master.library.org.il/ext_image.php?q={raw_cover}"
+            if "ext_image.php" in cm.group(0) and not raw_cover.startswith("http")
+            else raw_cover
+        )
     elif fallback_cover:
         cover = fallback_cover if fallback_cover.startswith("http") else f"{CATALOG_ORIGIN}{fallback_cover}"
 
@@ -221,7 +246,11 @@ def fetch_details(session: requests.Session, title_no: str, fallback_cover: str)
 
 def collect_source_items(ss: gspread.Spreadsheet, src_name: str) -> list[tuple[str, str]]:
     cfg = SOURCES[src_name]
-    rows = ss.worksheet(cfg["tab"]).get_all_records()
+    try:
+        rows = ss.worksheet(cfg["tab"]).get_all_records()
+    except gspread.WorksheetNotFound:
+        print(f"Source {cfg['tab']}: tab not found, skipping")
+        return []
     title_cols = cfg.get("title_cols") or [cfg["title_col"]]
     seen: set[str] = set()
     items: list[tuple[str, str]] = []
@@ -251,6 +280,14 @@ def ensure_tab(ss: gspread.Spreadsheet, title: str, headers: list[str]) -> gspre
 def load_overrides(ss: gspread.Spreadsheet) -> dict[tuple[str, str], str]:
     ws = ensure_tab(ss, OVERRIDES_TAB, OVERRIDES_HEADERS)
     label_to_src = {cfg["label"]: s_name for s_name, cfg in SOURCES.items()}
+    label_to_src.update(
+        {
+            "reviews": "reviews_adults",
+            "ביקורות": "reviews_adults",
+            "correlations": "correlations_adults",
+            "ליפט": "correlations_adults",
+        }
+    )
     overrides: dict[tuple[str, str], str] = {}
     for row in ws.get_all_records():
         raw_src = str(row.get("מקור", "")).strip()

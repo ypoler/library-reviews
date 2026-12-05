@@ -343,6 +343,7 @@ export function Reviews({ variant = "adults" }: { variant?: "adults" | "kids" })
           summary={activeGroup.summary}
           genre={activeGroup.genres[0]}
           catalogUrl={activeGroup.catalogUrl}
+          formUrl={variant === "kids" ? config.formNewReviewKidsUrl : config.formNewReviewAdultsUrl}
           reviews={activeGroup.reviews}
           defaultReviewsOpen={true}
           onClose={() => setActiveGroup(null)}

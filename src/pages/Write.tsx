@@ -17,7 +17,7 @@ function withFormParams(url: string, extra: Record<string, string> = {}): string
 }
 
 export function Write({ variant = "adults" }: { variant?: "adults" | "kids" }) {
-  const formUrl = variant === "kids" ? config.kidsFormUrl : config.formUrl;
+  const formUrl = variant === "kids" ? config.formNewReviewKidsUrl : config.formNewReviewAdultsUrl;
 
   // Defense-in-depth: only render a form that is a valid http(s) URL. A missing
   // or non-http(s) URL is treated as unavailable rather than emitting a

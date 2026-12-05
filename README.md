@@ -45,10 +45,10 @@ Everything you need to change lives in [`src/config.ts`](src/config.ts):
 | Field                       | What it is                                                                 |
 | --------------------------- | -------------------------------------------------------------------------- |
 | `libraryName`               | Shown in the header / home screen                                          |
-| `formUrl`                   | Public "fill the form" URL for adults (Google Form → Send → link)          |
-| `csvUrl`                    | Public CSV of the adults responses sheet (see below)                       |
-| `kidsFormUrl`               | Public "fill the form" URL for the kids section (leave empty to disable)    |
-| `kidsCsvUrl`                | Public CSV of the kids responses sheet (leave empty to disable)            |
+| `formNewReviewAdultsUrl`    | Public "fill the form" URL for adults (Google Form → Send → link)          |
+| `reviewAdultsCsvUrl`        | Public CSV of the adults responses sheet (see below)                       |
+| `formNewReviewKidsUrl`      | Public "fill the form" URL for the kids section (leave empty to disable)    |
+| `reviewKidsCsvUrl`          | Public CSV of the kids responses sheet (leave empty to disable)            |
 | `detailsCsvUrl`             | Public CSV of catalog-enriched book details (leave empty to skip)          |
 | `contactEmail`              | Library email for the footer "צור קשר" mailto link (empty to hide)         |
 | `accessibilityContactEmail` | Email shown on the accessibility statement page for reporting issues       |
@@ -74,7 +74,7 @@ Either works, as long as the sheet is public:
 
 To gate which reviews appear, keep a separate **"Published"** tab in the sheet
 that filters approved rows (e.g. a checkbox column a librarian ticks), and point
-`csvUrl` at that published tab instead of the raw responses.
+`reviewAdultsCsvUrl` at that published tab instead of the raw responses.
 
 ### Catalog details & covers (optional)
 

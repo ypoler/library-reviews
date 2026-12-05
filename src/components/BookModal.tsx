@@ -39,6 +39,7 @@ export type BookModalProps = {
   summary?: string;
   genre?: string;
   catalogUrl?: string;
+  formUrl?: string;
   reviews?: Review[];
   defaultReviewsOpen?: boolean;
   onClose: () => void;
@@ -51,6 +52,7 @@ export function BookModal({
   summary,
   genre,
   catalogUrl,
+  formUrl = config.formNewReviewAdultsUrl,
   reviews,
   defaultReviewsOpen = false,
   onClose,
@@ -147,9 +149,9 @@ export function BookModal({
                   לצפייה בקטלוג הספרייה ↗
                 </a>
               )}
-              {config.formUrl && (
+              {formUrl && (
                 <a
-                  href={`${config.formUrl}?usp=pp_url&hl=iw&entry.148200937=${encodeURIComponent(book)}${displayAuthor ? `&entry.1114400297=${encodeURIComponent(displayAuthor)}` : ""}`}
+                  href={`${formUrl}?usp=pp_url&hl=iw&entry.148200937=${encodeURIComponent(book)}${displayAuthor ? `&entry.1114400297=${encodeURIComponent(displayAuthor)}` : ""}`}
                   target="_blank"
                   rel="noreferrer noopener"
                   className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100 dark:border-stone-600 dark:bg-stone-700 dark:text-stone-100 dark:hover:bg-stone-600"

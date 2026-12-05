@@ -32,7 +32,7 @@ export function Home() {
 
       <div className="space-y-6">
         <Section title={t.adultsSection}>
-          <FormCard formUrl={config.formUrl} to="/write" emoji="✍️" />
+          <FormCard formUrl={config.formNewReviewAdultsUrl} to="/write" emoji="✍️" />
           <Tile
             to="/reviews"
             emoji="🔎"
@@ -48,7 +48,7 @@ export function Home() {
         </Section>
 
         <Section title={t.childrenSection}>
-          <FormCard formUrl={config.kidsFormUrl} to="/kids-write" emoji="🖍️" />
+          <FormCard formUrl={config.formNewReviewKidsUrl} to="/kids-write" emoji="🖍️" />
           <Tile
             to="/kids-reviews"
             emoji="🐉"

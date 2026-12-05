@@ -20,12 +20,12 @@ export type ReviewsSource = {
 };
 
 export const ADULTS_SOURCE: ReviewsSource = {
-  csvUrl: config.csvUrl,
+  csvUrl: config.reviewAdultsCsvUrl,
   cacheKey: "library-reviews-cache-v2",
 };
 
 export const KIDS_SOURCE: ReviewsSource = {
-  csvUrl: config.kidsCsvUrl,
+  csvUrl: config.reviewKidsCsvUrl,
   cacheKey: "library-reviews-kids-cache-v1",
 };
 
@@ -38,11 +38,16 @@ export function parseSheetDate(raw: string): Date | null {
     /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/,
   );
   if (m) {
-    const [, dd, mm, yyyy, hh = "0", min = "0", ss = "0"] = m;
+    const [, a, b, yyyy, hh = "0", min = "0", ss = "0"] = m;
+    let dd = Number(a);
+    let mm = Number(b);
+    if (mm > 12 && dd <= 12) {
+      [dd, mm] = [mm, dd];
+    }
     const d = new Date(
       Number(yyyy),
-      Number(mm) - 1,
-      Number(dd),
+      mm - 1,
+      dd,
       Number(hh),
       Number(min),
       Number(ss),
