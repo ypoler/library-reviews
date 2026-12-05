@@ -152,6 +152,7 @@ export type CatalogDetails = {
   summary: string;
   genre: string;
   catalogUrl: string;
+  reviewsKeys?: string[];
 };
 
 export function applyCatalogDetails(
@@ -375,12 +376,18 @@ function detailsFromCsv(csv: string): Map<string, CatalogDetails> {
     const book = (bookCol ? row[bookCol] : "")?.trim() ?? "";
     if (!book) continue;
     const catalogUrlRaw = (catalogUrlCol ? row[catalogUrlCol] : "")?.trim() ?? "";
+    const rawReviewsKeys = (reviewsKeyCol ? row[reviewsKeyCol] : "")?.trim() ?? "";
+    const reviewsKeys = rawReviewsKeys
+      .split(" | ")
+      .map((k) => normalizeTitle(k))
+      .filter(Boolean);
     const entry: CatalogDetails = {
       author: (authorCol ? row[authorCol] : "")?.trim() ?? "",
       coverUrl: toImageUrl((coverCol ? row[coverCol] : "")?.trim() ?? ""),
       summary: (summaryCol ? row[summaryCol] : "")?.trim() ?? "",
       genre: (genreCol ? row[genreCol] : "")?.trim() ?? "",
       catalogUrl: isHttpUrl(catalogUrlRaw) ? catalogUrlRaw : "",
+      reviewsKeys,
     };
     map.set(normalizeTitle(book), entry);
     for (const col of [reviewsKeyCol, newBooksKeyCol]) {
