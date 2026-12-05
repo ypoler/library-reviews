@@ -1,19 +1,8 @@
 import { useState } from "react";
-import type { BookGroup, Review } from "../types";
-import { isHttpUrl, formatAuthorDisplay } from "../data";
-import { t } from "../strings";
+import type { BookGroup } from "../types";
+import { formatAuthorDisplay } from "../data";
 import { GenreBadge } from "./GenreBadge";
-import { AverageRankBadge, RankBadge } from "./RankBadge";
-
-const dateFmt = new Intl.DateTimeFormat("he-IL", {
-  year: "numeric",
-  month: "long",
-  day: "numeric",
-});
-
-function formatDate(d: Date | null): string {
-  return d ? dateFmt.format(d) : "";
-}
+import { AverageRankBadge } from "./RankBadge";
 
 // Deterministic "book cover" color from the title so each book looks distinct
 // but stable across renders.
@@ -115,79 +104,5 @@ export function BookCard({
 
       </button>
     </div>
-  );
-}
-
-function SummaryText({ text }: { text: string }) {
-  const [expanded, setExpanded] = useState(false);
-  const isLong = text.length > 220;
-  const shown = isLong && !expanded ? text.slice(0, 220) + "…" : text;
-  return (
-    <p className="text-sm leading-relaxed text-stone-600 dark:text-stone-300">
-      <span dir="auto">{shown}</span>{" "}
-      {isLong && (
-        <button
-          type="button"
-          onClick={() => setExpanded((v) => !v)}
-          className="font-medium text-amber-700 hover:underline dark:text-amber-400"
-        >
-          {expanded ? t.showLess : t.showMore}
-        </button>
-      )}
-    </p>
-  );
-}
-
-function ReviewItem({ review }: { review: Review }) {
-  const [expanded, setExpanded] = useState(false);
-  const isLong = review.review.length > 180;
-  const text =
-    isLong && !expanded ? review.review.slice(0, 180) + "…" : review.review;
-
-  return (
-    <li className="py-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span
-          className="text-sm font-semibold text-stone-800 dark:text-stone-100"
-          dir="auto"
-        >
-          {review.reader || "—"}
-        </span>
-        <div className="flex items-center gap-2">
-          <GenreBadge value={review.genre} />
-          <RankBadge value={review.rank} />
-          <span className="text-xs text-stone-500 dark:text-stone-400">
-            {formatDate(review.date)}
-          </span>
-        </div>
-      </div>
-      {review.review && (
-        <p className="mt-1.5 text-sm leading-relaxed text-stone-600 dark:text-stone-300">
-          <span dir="auto">{text}</span>{" "}
-          {isLong && (
-            <button
-              type="button"
-              onClick={() => setExpanded((v) => !v)}
-              className="font-medium text-amber-700 hover:underline dark:text-amber-400"
-            >
-              {expanded ? t.showLess : t.showMore}
-            </button>
-          )}
-        </p>
-      )}
-      {review.sourceUrl && isHttpUrl(review.sourceUrl) && (
-        <p className="mt-1.5 text-sm">
-          <a
-            href={review.sourceUrl}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="font-medium text-amber-700 hover:underline dark:text-amber-400"
-            dir="auto"
-          >
-            {t.readFullReview}
-          </a>
-        </p>
-      )}
-    </li>
   );
 }
