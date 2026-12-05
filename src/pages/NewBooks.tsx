@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { BookModal } from "../components/BookModal";
+import { GenreBadge } from "../components/GenreBadge";
 import {
   ADULTS_SOURCE,
   fetchFreshDetails,
@@ -150,27 +151,38 @@ export function NewBooks() {
                   const d = details.get(normalizeTitle(b.book));
                   const coverUrl = d?.coverUrl;
                   const author = formatAuthorDisplay(d?.author || b.author);
+                  const bookReviews =
+                    reviewsByBook.get(normalizeTitle(b.book)) ??
+                    d?.reviewsKeys?.flatMap((k) => reviewsByBook.get(k) ?? []);
+                  const reviewCount = bookReviews?.length ?? 0;
                   return (
                     <tr
                       key={`${b.month}-${b.book}-${idx}`}
                       className="hover:bg-amber-50/40 dark:hover:bg-stone-700/30"
                     >
                       <td className="px-4 py-2.5">
-                        {coverUrl ? (
-                          <img
-                            src={coverUrl}
-                            alt={b.book}
-                            loading="lazy"
-                            className="h-14 w-10 rounded object-cover shadow-sm ring-1 ring-stone-200 dark:ring-stone-700"
-                          />
-                        ) : (
-                          <div
-                            aria-hidden
-                            className="flex h-14 w-10 items-center justify-center rounded bg-gradient-to-br from-amber-100 to-amber-200 text-xs font-bold text-amber-800 dark:from-stone-700 dark:to-stone-600 dark:text-stone-200"
-                          >
-                            {b.book.slice(0, 1)}
-                          </div>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => setActiveBook(b)}
+                          aria-label={b.book}
+                          className="block rounded transition hover:opacity-85 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                        >
+                          {coverUrl ? (
+                            <img
+                              src={coverUrl}
+                              alt={b.book}
+                              loading="lazy"
+                              className="h-14 w-10 rounded object-cover shadow-sm ring-1 ring-stone-200 dark:ring-stone-700"
+                            />
+                          ) : (
+                            <div
+                              aria-hidden
+                              className="flex h-14 w-10 items-center justify-center rounded bg-gradient-to-br from-amber-100 to-amber-200 text-xs font-bold text-amber-800 dark:from-stone-700 dark:to-stone-600 dark:text-stone-200"
+                            >
+                              {b.book.slice(0, 1)}
+                            </div>
+                          )}
+                        </button>
                       </td>
                       <td className="px-4 py-2.5 font-medium text-stone-900 dark:text-stone-100">
                         <button
@@ -180,6 +192,18 @@ export function NewBooks() {
                         >
                           {b.book}
                         </button>
+                        {(d?.genre || reviewCount > 0) && (
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                            {d?.genre && <GenreBadge value={d.genre} />}
+                            {reviewCount > 0 && (
+                              <span className="inline-flex items-center rounded-full bg-amber-100/80 px-2 py-0.5 text-[11px] font-medium text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
+                                {reviewCount === 1
+                                  ? "💬 ביקורת אחת"
+                                  : `💬 ${reviewCount} ביקורות`}
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-2.5 text-stone-600 dark:text-stone-300">
                         {author}
