@@ -44,11 +44,12 @@ const CARD =
 export function BookCard({
   group,
   coverUrl,
+  onSelect,
 }: {
   group: BookGroup;
   coverUrl?: string;
+  onSelect: () => void;
 }) {
-  const [open, setOpen] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
   const grad = coverGradient(group.book + group.author);
   const coverText = group.book.split(/\s+/).slice(0, 3).join(" ");
@@ -58,9 +59,8 @@ export function BookCard({
     <div className={CARD}>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-stretch gap-4 p-4 text-right"
-        aria-expanded={open}
+        onClick={onSelect}
+        className="flex w-full items-stretch gap-4 p-4 text-right transition hover:bg-amber-50/40 dark:hover:bg-stone-700/30"
       >
         {/* book cover: real image when available, otherwise a colored tile */}
         {showImage ? (
@@ -113,48 +113,7 @@ export function BookCard({
           </div>
         </div>
 
-        <svg
-          className={`mt-1 h-5 w-5 flex-none self-center text-amber-700 transition-transform dark:text-amber-400 ${
-            open ? "rotate-180" : ""
-          }`}
-          viewBox="0 0 20 20"
-          fill="currentColor"
-          aria-hidden
-        >
-          <path
-            fillRule="evenodd"
-            d="M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z"
-            clipRule="evenodd"
-          />
-        </svg>
       </button>
-
-      {open && (
-        <div className="border-t border-black/5 px-4 pb-4 dark:border-white/10">
-          {(group.summary || (group.catalogUrl && isHttpUrl(group.catalogUrl))) && (
-            <div className="py-3">
-              {group.summary && <SummaryText text={group.summary} />}
-              {group.catalogUrl && isHttpUrl(group.catalogUrl) && (
-                <p className="mt-1.5 text-sm">
-                  <a
-                    href={group.catalogUrl}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="font-medium text-amber-700 hover:underline dark:text-amber-400"
-                  >
-                    {t.catalogLink}
-                  </a>
-                </p>
-              )}
-            </div>
-          )}
-          <ul className="divide-y divide-amber-100 dark:divide-stone-700">
-            {group.reviews.map((r) => (
-              <ReviewItem key={r.id} review={r} />
-            ))}
-          </ul>
-        </div>
-      )}
     </div>
   );
 }

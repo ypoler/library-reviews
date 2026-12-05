@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { BookCard } from "../components/BookCard";
+import { BookModal } from "../components/BookModal";
 import { config } from "../config";
 import {
   ADULTS_SOURCE,
@@ -50,6 +51,7 @@ export function Reviews({ variant = "adults" }: { variant?: "adults" | "kids" })
   const [genre, setGenre] = useState<string>("all");
   const [sort, setSort] = useState<Sort>("newest");
   const [visible, setVisible] = useState<number>(config.pageSize);
+  const [activeGroup, setActiveGroup] = useState<BookGroup | null>(null);
 
   function load() {
     // Paint instantly from any cached copy, then refresh in the background.
@@ -314,6 +316,7 @@ export function Reviews({ variant = "adults" }: { variant?: "adults" | "kids" })
                 key={g.key}
                 group={g}
                 coverUrl={details.get(g.key)?.coverUrl || undefined}
+                onSelect={() => setActiveGroup(g)}
               />
             ))}
           </div>
@@ -330,6 +333,20 @@ export function Reviews({ variant = "adults" }: { variant?: "adults" | "kids" })
             </div>
           )}
         </>
+      )}
+
+      {activeGroup && (
+        <BookModal
+          book={activeGroup.book}
+          author={activeGroup.author}
+          coverUrl={details.get(activeGroup.key)?.coverUrl || undefined}
+          summary={activeGroup.summary}
+          genre={activeGroup.genres[0]}
+          catalogUrl={activeGroup.catalogUrl}
+          reviews={activeGroup.reviews}
+          defaultReviewsOpen={true}
+          onClose={() => setActiveGroup(null)}
+        />
       )}
     </div>
   );
