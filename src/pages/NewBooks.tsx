@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { BookModal } from "../components/BookModal";
 import {
   fetchFreshDetails,
   fetchFreshNewBooks,
@@ -14,6 +15,7 @@ export function NewBooks() {
   const [books, setBooks] = useState<NewBook[]>(() => getCachedNewBooks());
   const [details, setDetails] = useState(() => getCachedDetails());
   const [selectedMonth, setSelectedMonth] = useState<string>("");
+  const [activeBook, setActiveBook] = useState<NewBook | null>(null);
 
   useEffect(() => {
     fetchFreshNewBooks()
@@ -117,18 +119,13 @@ export function NewBooks() {
                         )}
                       </td>
                       <td className="px-4 py-2.5 font-medium text-stone-900 dark:text-stone-100">
-                        {d?.catalogUrl ? (
-                          <a
-                            href={d.catalogUrl}
-                            target="_blank"
-                            rel="noreferrer noopener"
-                            className="hover:text-amber-700 hover:underline dark:hover:text-amber-400"
-                          >
-                            {b.book}
-                          </a>
-                        ) : (
-                          b.book
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => setActiveBook(b)}
+                          className="text-right font-medium hover:text-amber-700 hover:underline dark:hover:text-amber-400"
+                        >
+                          {b.book}
+                        </button>
                       </td>
                       <td className="px-4 py-2.5 text-stone-600 dark:text-stone-300">
                         {author}
@@ -141,6 +138,21 @@ export function NewBooks() {
           </div>
         </>
       )}
+
+      {activeBook && (() => {
+        const d = details.get(normalizeTitle(activeBook.book));
+        return (
+          <BookModal
+            book={activeBook.book}
+            author={d?.author || activeBook.author}
+            coverUrl={d?.coverUrl}
+            summary={d?.summary}
+            genre={d?.genre}
+            catalogUrl={d?.catalogUrl}
+            onClose={() => setActiveBook(null)}
+          />
+        );
+      })()}
     </div>
   );
 }
