@@ -141,7 +141,7 @@ export function NewBooks() {
             <table className="w-full text-right text-sm">
               <thead className="border-b border-amber-200/80 bg-amber-50/70 text-stone-700 dark:border-stone-700 dark:bg-stone-900/50 dark:text-stone-200">
                 <tr>
-                  <th className="w-16 px-4 py-3 font-semibold">{t.newBooksColCover}</th>
+                  <th className="w-24 px-4 py-3 font-semibold">{t.newBooksColCover}</th>
                   <th className="px-4 py-3 font-semibold">{t.newBooksColBook}</th>
                   <th className="px-4 py-3 font-semibold">{t.newBooksColAuthor}</th>
                 </tr>
@@ -172,12 +172,12 @@ export function NewBooks() {
                               src={coverUrl}
                               alt={b.book}
                               loading="lazy"
-                              className="h-14 w-10 rounded object-cover shadow-sm ring-1 ring-stone-200 dark:ring-stone-700"
+                              className="h-24 w-16 rounded object-cover shadow-sm ring-1 ring-stone-200 dark:ring-stone-700"
                             />
                           ) : (
                             <div
                               aria-hidden
-                              className="flex h-14 w-10 items-center justify-center rounded bg-gradient-to-br from-amber-100 to-amber-200 text-xs font-bold text-amber-800 dark:from-stone-700 dark:to-stone-600 dark:text-stone-200"
+                              className="flex h-24 w-16 items-center justify-center rounded bg-gradient-to-br from-amber-100 to-amber-200 text-sm font-bold text-amber-800 dark:from-stone-700 dark:to-stone-600 dark:text-stone-200"
                             >
                               {b.book.slice(0, 1)}
                             </div>
