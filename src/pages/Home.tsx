@@ -31,6 +31,15 @@ export function Home() {
       </div>
 
       <div className="space-y-6">
+        <Section title={t.newBooksTitle}>
+          <Tile
+            to="/new-books"
+            emoji="📚"
+            title={t.newBooksTitle}
+            sub={t.newBooksSub}
+          />
+        </Section>
+
         <Section title={t.adultsSection}>
           <FormCard formUrl={config.formNewReviewAdultsUrl} to="/write" emoji="✍️" />
           <Tile
@@ -38,12 +47,6 @@ export function Home() {
             emoji="🔎"
             title={t.browseReviews}
             sub={t.browseReviewsSub}
-          />
-          <Tile
-            to="/new-books"
-            emoji="📚"
-            title={t.newBooksTitle}
-            sub={t.newBooksSub}
           />
         </Section>
 
