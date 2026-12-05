@@ -137,82 +137,80 @@ export function NewBooks() {
             })}
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-amber-200 bg-[#fffdf8] shadow-sm dark:border-stone-700 dark:bg-stone-800">
-            <table className="w-full text-right text-sm">
-              <thead className="border-b border-amber-200/80 bg-amber-50/70 text-stone-700 dark:border-stone-700 dark:bg-stone-900/50 dark:text-stone-200">
-                <tr>
-                  <th className="w-24 px-4 py-3 font-semibold">{t.newBooksColCover}</th>
-                  <th className="px-4 py-3 font-semibold">{t.newBooksColBook}</th>
-                  <th className="px-4 py-3 font-semibold">{t.newBooksColAuthor}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-amber-100 dark:divide-stone-700/70">
-                {activeBooks.map((b, idx) => {
-                  const d = details.get(normalizeTitle(b.book));
-                  const coverUrl = d?.coverUrl;
-                  const author = formatAuthorDisplay(d?.author || b.author);
-                  const bookReviews =
-                    reviewsByBook.get(normalizeTitle(b.book)) ??
-                    d?.reviewsKeys?.flatMap((k) => reviewsByBook.get(k) ?? []);
-                  const reviewCount = bookReviews?.length ?? 0;
-                  return (
-                    <tr
-                      key={`${b.month}-${b.book}-${idx}`}
-                      className="hover:bg-amber-50/40 dark:hover:bg-stone-700/30"
-                    >
-                      <td className="px-4 py-2.5">
-                        <button
-                          type="button"
-                          onClick={() => setActiveBook(b)}
-                          aria-label={b.book}
-                          className="block rounded transition hover:opacity-85 focus:outline-none focus:ring-2 focus:ring-amber-500"
+          <div className="grid gap-3 sm:grid-cols-2">
+            {activeBooks.map((b, idx) => {
+              const d = details.get(normalizeTitle(b.book));
+              const coverUrl = d?.coverUrl;
+              const author = formatAuthorDisplay(d?.author || b.author);
+              const bookReviews =
+                reviewsByBook.get(normalizeTitle(b.book)) ??
+                d?.reviewsKeys?.flatMap((k) => reviewsByBook.get(k) ?? []);
+              const reviewCount = bookReviews?.length ?? 0;
+              return (
+                <div
+                  key={`${b.month}-${b.book}-${idx}`}
+                  className="overflow-hidden rounded-xl border border-amber-200 bg-[#fffdf8] shadow-sm dark:border-stone-700 dark:bg-stone-800"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setActiveBook(b)}
+                    className="flex w-full items-stretch gap-4 p-4 text-right transition hover:bg-amber-50/40 dark:hover:bg-stone-700/30"
+                  >
+                    {coverUrl ? (
+                      <img
+                        src={coverUrl}
+                        alt={b.book}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="w-16 flex-none rounded-md object-cover shadow-md sm:w-20"
+                      />
+                    ) : (
+                      <div
+                        aria-hidden
+                        className="relative flex w-16 flex-none items-center justify-center rounded-md bg-gradient-to-b from-amber-500 to-orange-700 p-1.5 shadow-md sm:w-20"
+                      >
+                        <span className="absolute inset-y-1.5 start-1 w-1 rounded-full bg-white/25" />
+                        <span
+                          className="line-clamp-4 text-center text-xs font-bold leading-tight text-white/95"
+                          dir="auto"
                         >
-                          {coverUrl ? (
-                            <img
-                              src={coverUrl}
-                              alt={b.book}
-                              loading="lazy"
-                              className="h-24 w-16 rounded object-cover shadow-sm ring-1 ring-stone-200 dark:ring-stone-700"
-                            />
-                          ) : (
-                            <div
-                              aria-hidden
-                              className="flex h-24 w-16 items-center justify-center rounded bg-gradient-to-br from-amber-100 to-amber-200 text-sm font-bold text-amber-800 dark:from-stone-700 dark:to-stone-600 dark:text-stone-200"
-                            >
-                              {b.book.slice(0, 1)}
-                            </div>
+                          {b.book.split(/\s+/).slice(0, 3).join(" ")}
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="flex min-w-0 flex-1 flex-col justify-center">
+                      <h3
+                        className="truncate text-lg font-bold text-stone-900 dark:text-stone-50"
+                        dir="auto"
+                      >
+                        {b.book}
+                      </h3>
+                      {author && (
+                        <p
+                          className="mt-0.5 truncate text-sm text-stone-500 dark:text-stone-400"
+                          dir="auto"
+                        >
+                          {author}
+                        </p>
+                      )}
+                      {(d?.genre || reviewCount > 0) && (
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                          {d?.genre && <GenreBadge value={d.genre} />}
+                          {reviewCount > 0 && (
+                            <span className="inline-flex items-center rounded-full bg-amber-100/80 px-2 py-0.5 text-[11px] font-medium text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
+                              {reviewCount === 1
+                                ? "💬 ביקורת אחת"
+                                : `💬 ${reviewCount} ביקורות`}
+                            </span>
                           )}
-                        </button>
-                      </td>
-                      <td className="px-4 py-2.5 font-medium text-stone-900 dark:text-stone-100">
-                        <button
-                          type="button"
-                          onClick={() => setActiveBook(b)}
-                          className="text-right font-medium hover:text-amber-700 hover:underline dark:hover:text-amber-400"
-                        >
-                          {b.book}
-                        </button>
-                        {(d?.genre || reviewCount > 0) && (
-                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                            {d?.genre && <GenreBadge value={d.genre} />}
-                            {reviewCount > 0 && (
-                              <span className="inline-flex items-center rounded-full bg-amber-100/80 px-2 py-0.5 text-[11px] font-medium text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
-                                {reviewCount === 1
-                                  ? "💬 ביקורת אחת"
-                                  : `💬 ${reviewCount} ביקורות`}
-                              </span>
-                            )}
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-4 py-2.5 text-stone-600 dark:text-stone-300">
-                        {author}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        </div>
+                      )}
+                    </div>
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </>
       )}
