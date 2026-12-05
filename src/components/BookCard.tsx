@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { BookGroup } from "../types";
 import { formatAuthorDisplay } from "../data";
+import { t } from "../strings";
 import { GenreBadge } from "./GenreBadge";
 import { AverageRankBadge } from "./RankBadge";
 
