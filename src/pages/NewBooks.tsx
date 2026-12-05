@@ -160,6 +160,10 @@ export function NewBooks() {
 
       {activeBook && (() => {
         const d = details.get(normalizeTitle(activeBook.book));
+        const directReviews = reviewsByBook.get(normalizeTitle(activeBook.book));
+        const linkedReviews =
+          directReviews ??
+          d?.reviewsKeys?.flatMap((k) => reviewsByBook.get(k) ?? []);
         return (
           <BookModal
             book={activeBook.book}
@@ -168,7 +172,7 @@ export function NewBooks() {
             summary={d?.summary}
             genre={d?.genre}
             catalogUrl={d?.catalogUrl}
-            reviews={reviewsByBook.get(normalizeTitle(activeBook.book))}
+            reviews={linkedReviews && linkedReviews.length > 0 ? linkedReviews : undefined}
             defaultReviewsOpen={false}
             onClose={() => setActiveBook(null)}
           />
