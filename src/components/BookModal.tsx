@@ -118,7 +118,7 @@ export function BookModal({
             )}
             {genre && (
               <div className="mt-2">
-                <GenreBadge genre={genre} />
+                <GenreBadge value={genre} />
               </div>
             )}
             {catalogUrl && isHttpUrl(catalogUrl) && (
