@@ -81,6 +81,8 @@ export const DETAILS_HEADER_MAP = {
   genre: "סוגה",
   reviewsKey: "מפתח ביקורות",
   newBooksKey: "מפתח ספרים חדשים",
+  series: "עוד בסדרה",
+  related: "אולי תאהבו גם",
   status: "סטטוס ביקורות",
 } as const;
 

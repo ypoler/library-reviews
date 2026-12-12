@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import json
 import re
 import time
 from datetime import datetime, timezone
@@ -49,6 +50,8 @@ HUB_HEADERS = [
     "סטטוס ספרים חדשים",
     "מפתח ליפט",
     "סטטוס ליפט",
+    "עוד בסדרה",
+    "אולי תאהבו גם",
     "עדכון אחרון",
 ]
 COL = {name: idx for idx, name in enumerate(HUB_HEADERS)}
@@ -235,12 +238,56 @@ def fetch_details(session: requests.Session, title_no: str, fallback_cover: str)
     elif fallback_cover:
         cover = fallback_cover if fallback_cover.startswith("http") else f"{CATALOG_ORIGIN}{fallback_cover}"
 
+    def parse_tiles(section_html: str, limit: int = 6) -> list[dict[str, str]]:
+        items: list[dict[str, str]] = []
+        for li in re.finditer(r'<li class="sq-tile[^"]*"[^>]*>([\s\S]*?)</li>', section_html, re.I):
+            block = li.group(1)
+            if "is-current" in li.group(0):
+                continue
+            href_m = re.search(r'title_no=([^"&\s]+)', block)
+            title_m = re.search(r'class="sq-tile-title"[^>]*>([^<]+)<', block)
+            img_m = re.search(r'<img[^>]+src=["\']([^"\']+)["\']', block, re.I)
+            if not href_m or not title_m:
+                continue
+            items.append(
+                {
+                    "id": href_m.group(1).strip(),
+                    "title": decode_html(title_m.group(1)),
+                    "cover": img_m.group(1).strip() if img_m else "",
+                }
+            )
+            if len(items) >= limit:
+                break
+        return items
+
+    series_json = ""
+    ser_m = re.search(r'data-block="series"([\s\S]*?)</ul>', page, re.I)
+    if ser_m:
+        ser_html = ser_m.group(1)
+        name_m = re.search(r'class="sq-strip-name"[^>]*>([^<]+)<', ser_html)
+        ser_items = parse_tiles(ser_html)
+        if ser_items:
+            series_json = json.dumps(
+                {"series": decode_html(name_m.group(1)) if name_m else "", "items": ser_items},
+                ensure_ascii=False,
+                separators=(",", ":"),
+            )
+
+    related_json = ""
+    rel_m = re.search(r'אולי תאהבו גם</h2><ul class="sq-tiles">([\s\S]*?)</ul>', page, re.I)
+    if rel_m:
+        rel_items = parse_tiles(rel_m.group(1))
+        if rel_items:
+            related_json = json.dumps(rel_items, ensure_ascii=False, separators=(",", ":"))
+
     return {
         "author": field_after("מחבר/ת:"),
         "genre": genre,
         "summary": summary,
         "cover_url": cover,
         "catalog_url": url,
+        "series": series_json,
+        "related": related_json,
     }
 
 
@@ -392,6 +439,8 @@ def main() -> None:
                 row[COL["קישור לכריכה"]] = details["cover_url"]
                 row[COL["תקציר"]] = details["summary"]
                 row[COL["סוגה"]] = details["genre"]
+                row[COL["עוד בסדרה"]] = details["series"]
+                row[COL["אולי תאהבו גם"]] = details["related"]
                 row[COL[cfg["key_col"]]] = raw_title
                 row[COL[cfg["status_col"]]] = status_val
                 row[COL["עדכון אחרון"]] = now_str
@@ -407,7 +456,7 @@ def main() -> None:
     if not args.dry_run:
         for r_idx, row in updates:
             if r_idx > 0:
-                hub_ws.update(range_name=f"A{r_idx}:N{r_idx}", values=[row])
+                hub_ws.update(range_name=f"A{r_idx}:P{r_idx}", values=[row])
         if new_rows:
             hub_ws.append_rows(new_rows, value_input_option="USER_ENTERED")
         if logs:

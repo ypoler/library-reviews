@@ -231,6 +231,8 @@ export function NewBooks() {
             catalogUrl={d?.catalogUrl}
             reviews={linkedReviews && linkedReviews.length > 0 ? linkedReviews : undefined}
             defaultReviewsOpen={false}
+            series={d?.series}
+            related={d?.related}
             onClose={() => setActiveBook(null)}
           />
         );

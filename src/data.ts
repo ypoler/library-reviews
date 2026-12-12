@@ -151,6 +151,17 @@ export function groupByBook(reviews: Review[]): BookGroup[] {
   return [...groups.values()];
 }
 
+export type RelatedBook = {
+  id: string;
+  title: string;
+  cover?: string;
+};
+
+export type SeriesInfo = {
+  series?: string;
+  items: RelatedBook[];
+};
+
 export type CatalogDetails = {
   author: string;
   coverUrl: string;
@@ -158,6 +169,8 @@ export type CatalogDetails = {
   genre: string;
   catalogUrl: string;
   reviewsKeys?: string[];
+  series?: SeriesInfo;
+  related?: RelatedBook[];
 };
 
 export function applyCatalogDetails(
@@ -370,9 +383,24 @@ function detailsFromCsv(csv: string): Map<string, CatalogDetails> {
   const newBooksKeyCol = col_(headers, DETAILS_HEADER_MAP.newBooksKey, (h) =>
     h.includes("מפתח ספרים חדשים"),
   );
+  const seriesCol = col_(headers, DETAILS_HEADER_MAP.series, (h) =>
+    h.includes("עוד בסדרה"),
+  );
+  const relatedCol = col_(headers, DETAILS_HEADER_MAP.related, (h) =>
+    h.includes("אולי תאהבו גם"),
+  );
   const statusCol = col_(headers, DETAILS_HEADER_MAP.status, (h) =>
     h.includes("סטטוס ביקורות") || h.includes("סטטוס"),
   );
+
+  function parseJson<T>(raw: string): T | undefined {
+    if (!raw) return undefined;
+    try {
+      return JSON.parse(raw) as T;
+    } catch {
+      return undefined;
+    }
+  }
 
   const map = new Map<string, CatalogDetails>();
   for (const row of parsed.data) {
@@ -393,6 +421,8 @@ function detailsFromCsv(csv: string): Map<string, CatalogDetails> {
       genre: (genreCol ? row[genreCol] : "")?.trim() ?? "",
       catalogUrl: isHttpUrl(catalogUrlRaw) ? catalogUrlRaw : "",
       reviewsKeys,
+      series: parseJson<SeriesInfo>((seriesCol ? row[seriesCol] : "")?.trim() ?? ""),
+      related: parseJson<RelatedBook[]>((relatedCol ? row[relatedCol] : "")?.trim() ?? ""),
     };
     map.set(normalizeTitle(book), entry);
     for (const col of [reviewsKeyCol, newBooksKeyCol]) {

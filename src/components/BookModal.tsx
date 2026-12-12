@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { config } from "../config";
-import { formatAuthorDisplay, isHttpUrl } from "../data";
+import { formatAuthorDisplay, isHttpUrl, type RelatedBook, type SeriesInfo } from "../data";
 import type { Review } from "../types";
 import { GenreBadge } from "./GenreBadge";
 import { RankBadge } from "./RankBadge";
@@ -42,6 +42,8 @@ export type BookModalProps = {
   formUrl?: string;
   reviews?: Review[];
   defaultReviewsOpen?: boolean;
+  series?: SeriesInfo;
+  related?: RelatedBook[];
   onClose: () => void;
 };
 
@@ -55,6 +57,8 @@ export function BookModal({
   formUrl = config.formNewReviewAdultsUrl,
   reviews,
   defaultReviewsOpen = false,
+  series,
+  related,
   onClose,
 }: BookModalProps) {
   const [imgFailed, setImgFailed] = useState(false);
@@ -233,6 +237,58 @@ export function BookModal({
             )}
           </div>
         )}
+
+        {series && series.items.length > 0 && (
+          <BookStrip
+            title={series.series ? `עוד בסדרה: ${series.series}` : "עוד בסדרה"}
+            items={series.items}
+          />
+        )}
+
+        {related && related.length > 0 && (
+          <BookStrip title="אולי תאהבו גם" items={related} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function BookStrip({ title, items }: { title: string; items: RelatedBook[] }) {
+  return (
+    <div className="mt-4 border-t border-amber-200/70 pt-3 text-right dark:border-stone-700">
+      <h3 className="mb-2 text-xs font-semibold text-stone-500 dark:text-stone-400">
+        {title}
+      </h3>
+      <div className="flex gap-2.5 overflow-x-auto pb-1">
+        {items.map((item) => (
+          <a
+            key={item.id}
+            href={`https://nmonosson.agronplus.org/title-details/?title_no=${encodeURIComponent(item.id)}`}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="group flex w-20 flex-none flex-col items-center text-center"
+          >
+            {item.cover && isHttpUrl(item.cover) ? (
+              <img
+                src={item.cover}
+                alt={item.title}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                className="h-24 w-16 rounded object-cover shadow-sm ring-1 ring-stone-200 transition group-hover:scale-105 dark:ring-stone-700"
+              />
+            ) : (
+              <div className="flex h-24 w-16 items-center justify-center rounded bg-amber-100 text-xs font-bold text-amber-800 dark:bg-stone-700 dark:text-stone-200">
+                {item.title.slice(0, 1)}
+              </div>
+            )}
+            <span
+              className="mt-1 line-clamp-2 text-[11px] leading-tight text-stone-700 group-hover:text-amber-700 group-hover:underline dark:text-stone-300 dark:group-hover:text-amber-400"
+              dir="auto"
+            >
+              {item.title}
+            </span>
+          </a>
+        ))}
       </div>
     </div>
   );

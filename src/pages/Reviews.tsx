@@ -346,6 +346,8 @@ export function Reviews({ variant = "adults" }: { variant?: "adults" | "kids" })
           formUrl={variant === "kids" ? config.formNewReviewKidsUrl : config.formNewReviewAdultsUrl}
           reviews={activeGroup.reviews}
           defaultReviewsOpen={true}
+          series={details.get(activeGroup.key)?.series}
+          related={details.get(activeGroup.key)?.related}
           onClose={() => setActiveGroup(null)}
         />
       )}
