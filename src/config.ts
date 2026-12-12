@@ -52,6 +52,13 @@ export const config = {
   newBooksCsvUrl:
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vTjamuODbpPllnC6XTtWcOoN-bPrBlquLIuXvqlO4nr7nlyBAHu0Dh1XGuU7M_RtLkHCq8xdk17e3JO/pub?gid=618018744&single=true&output=csv",
 
+  // Published CSVs for loan-related recommendations ("הממליץ").
+  liftAdultsCsvUrl:
+    "https://docs.google.com/spreadsheets/d/e/2PACX-1vR1Yrf6C-VlfZXeJuoRw1mjjcGq11ayV8-ZgiaprRjZQv6pQy88qn4xncYVUYiSMg/pub?gid=952462864&single=true&output=csv",
+  liftKidsCsvUrl: "",
+  liftMin: 2,
+  liftMaxResults: 10,
+
   // General contact address for the library, shown as a "contact" mailto link
   // in the footer. Leave empty to hide the footer contact link.
   contactEmail: "sifria2@gmail.com",
@@ -81,6 +88,7 @@ export const DETAILS_HEADER_MAP = {
   genre: "סוגה",
   reviewsKey: "מפתח ביקורות",
   newBooksKey: "מפתח ספרים חדשים",
+  liftKey: "מפתח ליפט",
   series: "עוד בסדרה",
   related: "אולי תאהבו גם",
   status: "סטטוס ביקורות",
@@ -90,6 +98,13 @@ export const NEW_BOOKS_HEADER_MAP = {
   book: "כותר",
   author: "מחבר/ת",
   month: "חודש",
+} as const;
+
+export const LIFT_HEADER_MAP = {
+  source: "כותר מקור",
+  target: "כותר מומלץ",
+  confidence: "ביטחון",
+  lift: "ליפט",
 } as const;
 
 // Maps the sheet's Hebrew column headers to internal field names. If your form

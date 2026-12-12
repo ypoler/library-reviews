@@ -46,6 +46,12 @@ export const t = {
   newBooksColCover: "כריכה",
   newBooksColBook: "שם הספר",
   newBooksColAuthor: "מחבר/ת",
+  recommenderTitle: "הממליץ",
+  recommenderSub: "בחרו ספר וקבלו המלצות לקריאה נוספת",
+  recommenderPlaceholder: "הקלידו שם ספר…",
+  recommenderAgronHeading: "מהקטלוג (Agron)",
+  recommenderLiftHeading: "קוראים ששאלו ספר זה שאלו גם",
+  recommenderEmpty: "לא נמצאו המלצות לספר זה.",
   formUnavailable: "קישור הטופס יתווסף בקרוב",
 
   // Home sections

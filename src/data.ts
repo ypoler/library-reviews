@@ -3,6 +3,7 @@ import {
   config,
   DETAILS_HEADER_MAP,
   HEADER_MAP,
+  LIFT_HEADER_MAP,
   NEW_BOOKS_HEADER_MAP,
   rankByValue,
 } from "./config";
@@ -302,8 +303,8 @@ export function prefetchReviews(): void {
       /* will retry when the reviews page loads */
     });
   }
-  fetchFreshDetails().catch(() => {});
-  fetchFreshNewBooks().catch(() => {});
+  fetchFreshDetails().catch(() => { });
+  fetchFreshNewBooks().catch(() => { });
 }
 
 // --- Title / author / URL helpers ------------------------------------------
@@ -383,11 +384,14 @@ function detailsFromCsv(csv: string): Map<string, CatalogDetails> {
   const newBooksKeyCol = col_(headers, DETAILS_HEADER_MAP.newBooksKey, (h) =>
     h.includes("מפתח ספרים חדשים"),
   );
+  const liftKeyCol = col_(headers, DETAILS_HEADER_MAP.liftKey, (h) =>
+    h.includes("מפתח ליפט"),
+  );
   const seriesCol = col_(headers, DETAILS_HEADER_MAP.series, (h) =>
     h.includes("עוד בסדרה"),
   );
   const relatedCol = col_(headers, DETAILS_HEADER_MAP.related, (h) =>
-    h.includes("אולי תאהבו גם"),
+    h.includes("אולי תאהבו גם") || h.includes("אולי תאהבו עוד"),
   );
   const statusCol = col_(headers, DETAILS_HEADER_MAP.status, (h) =>
     h.includes("סטטוס ביקורות") || h.includes("סטטוס"),
@@ -425,7 +429,7 @@ function detailsFromCsv(csv: string): Map<string, CatalogDetails> {
       related: parseJson<RelatedBook[]>((relatedCol ? row[relatedCol] : "")?.trim() ?? ""),
     };
     map.set(normalizeTitle(book), entry);
-    for (const col of [reviewsKeyCol, newBooksKeyCol]) {
+    for (const col of [reviewsKeyCol, newBooksKeyCol, liftKeyCol]) {
       const rawKeys = (col ? row[col] : "")?.trim() ?? "";
       for (const k of rawKeys.split(" | ")) {
         const trimmed = k.trim();
@@ -552,4 +556,94 @@ export function fetchFreshNewBooks(): Promise<NewBook[]> {
     }
   })();
   return newBooksInflight;
+}
+
+// --- Lift recommendations (הממליץ) -----------------------------------------
+
+export type LiftRecommendation = {
+  target: string;
+  confidence: number;
+  lift: number;
+};
+
+export const LIFT_ADULTS_SOURCE: ReviewsSource = {
+  csvUrl: config.liftAdultsCsvUrl,
+  cacheKey: "library-reviews-lift-adults-v1",
+};
+
+export const LIFT_KIDS_SOURCE: ReviewsSource = {
+  csvUrl: config.liftKidsCsvUrl,
+  cacheKey: "library-reviews-lift-kids-v1",
+};
+
+function liftFromCsv(csv: string): Map<string, LiftRecommendation[]> {
+  const parsed = Papa.parse<Record<string, string>>(csv, {
+    header: true,
+    skipEmptyLines: true,
+  });
+  const headers = parsed.meta.fields ?? [];
+  const sourceCol = col_(headers, LIFT_HEADER_MAP.source, (h) => h.includes("מקור"));
+  const targetCol = col_(headers, LIFT_HEADER_MAP.target, (h) => h.includes("מומלץ"));
+  const confCol = col_(headers, LIFT_HEADER_MAP.confidence, (h) => h.includes("ביטחון"));
+  const liftCol = col_(headers, LIFT_HEADER_MAP.lift, (h) => h.includes("ליפט"));
+
+  const map = new Map<string, LiftRecommendation[]>();
+  for (const row of parsed.data) {
+    const source = (sourceCol ? row[sourceCol] : "")?.trim() ?? "";
+    const target = (targetCol ? row[targetCol] : "")?.trim() ?? "";
+    const lift = Number((liftCol ? row[liftCol] : "")?.trim() ?? "");
+    const confidence = Number((confCol ? row[confCol] : "")?.trim() ?? "");
+    if (!source || !target || !Number.isFinite(lift) || lift <= config.liftMin) continue;
+
+    const key = normalizeTitle(source);
+    const list = map.get(key) ?? [];
+    list.push({
+      target,
+      confidence: Number.isFinite(confidence) ? confidence : 0,
+      lift,
+    });
+    map.set(key, list);
+  }
+
+  for (const [k, list] of map) {
+    list.sort((a, b) => b.lift - a.lift);
+    map.set(k, list.slice(0, config.liftMaxResults));
+  }
+  return map;
+}
+
+const memLift = new Map<string, Map<string, LiftRecommendation[]>>();
+const liftInflight = new Map<string, Promise<Map<string, LiftRecommendation[]>>>();
+
+export function getCachedLift(source: ReviewsSource): Map<string, LiftRecommendation[]> {
+  const mem = memLift.get(source.cacheKey);
+  if (mem) return mem;
+  const cache = readCache(source.cacheKey);
+  if (!cache) return new Map();
+  const map = liftFromCsv(cache.csv);
+  memLift.set(source.cacheKey, map);
+  return map;
+}
+
+export function fetchFreshLift(
+  source: ReviewsSource,
+): Promise<Map<string, LiftRecommendation[]>> {
+  if (!source.csvUrl) return Promise.resolve(new Map());
+  const existing = liftInflight.get(source.cacheKey);
+  if (existing) return existing;
+  const p = (async () => {
+    try {
+      const res = await fetch(source.csvUrl, { redirect: "follow" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const csv = await res.text();
+      writeCache(source.cacheKey, csv);
+      const map = liftFromCsv(csv);
+      memLift.set(source.cacheKey, map);
+      return map;
+    } finally {
+      liftInflight.delete(source.cacheKey);
+    }
+  })();
+  liftInflight.set(source.cacheKey, p);
+  return p;
 }

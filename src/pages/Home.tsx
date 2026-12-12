@@ -46,6 +46,12 @@ export function Home() {
             title={t.browseReviews}
             sub={t.browseReviewsSub}
           />
+          <Tile
+            to="/recommender"
+            emoji="✨"
+            title={t.recommenderTitle}
+            sub={t.recommenderSub}
+          />
         </Section>
 
         <Section title={t.childrenSection}>

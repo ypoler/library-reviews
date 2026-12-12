@@ -5,6 +5,7 @@ import App from "./App";
 import { Accessibility } from "./pages/Accessibility";
 import { Home } from "./pages/Home";
 import { NewBooks } from "./pages/NewBooks";
+import { Recommender } from "./pages/Recommender";
 import { Reviews } from "./pages/Reviews";
 import { Stats } from "./pages/Stats";
 import { Write } from "./pages/Write";
@@ -19,6 +20,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
           <Route element={<App />}>
             <Route index element={<Home />} />
             <Route path="reviews" element={<Reviews />} />
+            <Route path="recommender" element={<Recommender />} />
             <Route path="new-books" element={<NewBooks />} />
             <Route path="kids-reviews" element={<Reviews variant="kids" />} />
             <Route path="write" element={<Write />} />
