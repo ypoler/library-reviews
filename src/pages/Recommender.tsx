@@ -23,6 +23,12 @@ import type { Review } from "../types";
 
 const collator = new Intl.Collator("he");
 
+type Scope = "all" | "book" | "author";
+type Sort = "bookAsc" | "authorAsc" | "genreAsc";
+
+const FIELD =
+  "rounded-lg border px-2 py-2 text-base sm:text-sm shadow-sm outline-none border-amber-300 bg-white text-stone-800 focus:border-amber-500 focus:ring-2 focus:ring-amber-100 dark:border-stone-600 dark:bg-stone-800 dark:text-stone-100 dark:focus:border-amber-500 dark:focus:ring-amber-900/40";
+
 type CatalogBook = {
   key: string;
   title: string;
@@ -42,7 +48,9 @@ export function Recommender({ variant = "adults" }: { variant?: "adults" | "kids
     () => getCachedReviews(reviewsSource) ?? [],
   );
   const [query, setQuery] = useState("");
+  const [scope, setScope] = useState<Scope>("all");
   const [genre, setGenre] = useState("all");
+  const [sort, setSort] = useState<Sort>("bookAsc");
   const [visible, setVisible] = useState<number>(config.pageSize);
   const [modalBook, setModalBook] = useState<string | null>(null);
 
@@ -100,10 +108,14 @@ export function Recommender({ variant = "adults" }: { variant?: "adults" | "kids
 
   const filtered = useMemo(() => {
     const q = normalizeTitle(query);
-    return allBooks.filter((b) => {
+    const list = allBooks.filter((b) => {
       if (genre !== "all" && b.genre !== genre) return false;
       if (!q) return true;
       const authorDisplay = formatAuthorDisplay(b.author).toLowerCase();
+      if (scope === "book") return b.title.includes(q);
+      if (scope === "author") {
+        return b.author.toLowerCase().includes(q) || authorDisplay.includes(q);
+      }
       return (
         b.title.includes(q) ||
         b.author.toLowerCase().includes(q) ||
@@ -111,7 +123,22 @@ export function Recommender({ variant = "adults" }: { variant?: "adults" | "kids
         b.genre.toLowerCase().includes(q)
       );
     });
-  }, [allBooks, genre, query]);
+    return [...list].sort((a, b) => {
+      if (sort === "authorAsc") {
+        return collator.compare(
+          formatAuthorDisplay(a.author),
+          formatAuthorDisplay(b.author),
+        );
+      }
+      if (sort === "genreAsc") {
+        return (
+          collator.compare(a.genre, b.genre) ||
+          collator.compare(a.title, b.title)
+        );
+      }
+      return collator.compare(a.title, b.title);
+    });
+  }, [allBooks, genre, query, scope, sort]);
 
   const shown = filtered.slice(0, visible);
 
@@ -126,7 +153,21 @@ export function Recommender({ variant = "adults" }: { variant?: "adults" | "kids
         </p>
       </div>
 
-      <div className="mb-6 flex flex-col gap-2 sm:flex-row">
+      <div className="mb-6 flex flex-wrap gap-2">
+        <select
+          value={scope}
+          onChange={(e) => {
+            setScope(e.target.value as Scope);
+            setVisible(config.pageSize);
+          }}
+          aria-label={t.searchScopeLabel}
+          className={FIELD}
+        >
+          <option value="all">{t.scopeAll}</option>
+          <option value="book">{t.scopeBook}</option>
+          <option value="author">{t.scopeAuthor}</option>
+        </select>
+
         <input
           type="search"
           value={query}
@@ -134,9 +175,10 @@ export function Recommender({ variant = "adults" }: { variant?: "adults" | "kids
             setQuery(e.target.value);
             setVisible(config.pageSize);
           }}
-          placeholder="חיפוש לפי שם ספר, מחבר או סוגה…"
-          className="flex-1 rounded-xl border border-amber-300 bg-white px-4 py-2.5 text-base shadow-sm outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100 dark:border-stone-600 dark:bg-stone-800 dark:text-stone-100 dark:focus:border-amber-500 dark:focus:ring-amber-900/40 sm:text-sm"
+          placeholder={t.searchPlaceholder}
+          className={`min-w-[12rem] flex-1 ${FIELD}`}
         />
+
         {allGenres.length > 0 && (
           <select
             value={genre}
@@ -145,7 +187,7 @@ export function Recommender({ variant = "adults" }: { variant?: "adults" | "kids
               setVisible(config.pageSize);
             }}
             aria-label="כל הסוגות"
-            className="rounded-xl border border-amber-300 bg-white px-3 py-2.5 text-base shadow-sm outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100 dark:border-stone-600 dark:bg-stone-800 dark:text-stone-100 sm:text-sm"
+            className={FIELD}
           >
             <option value="all">כל הסוגות</option>
             {allGenres.map((g) => (
@@ -155,6 +197,17 @@ export function Recommender({ variant = "adults" }: { variant?: "adults" | "kids
             ))}
           </select>
         )}
+
+        <select
+          value={sort}
+          onChange={(e) => setSort(e.target.value as Sort)}
+          aria-label={t.sortLabel}
+          className={FIELD}
+        >
+          <option value="bookAsc">{t.sortBookAsc}</option>
+          <option value="authorAsc">{t.sortAuthorAsc}</option>
+          <option value="genreAsc">{t.sortGenreAsc}</option>
+        </select>
       </div>
 
       {filtered.length === 0 ? (
