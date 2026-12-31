@@ -133,10 +133,10 @@ export function Recommender({ variant = "adults" }: { variant?: "adults" | "kids
               setGenre(e.target.value);
               setVisible(config.pageSize);
             }}
-            aria-label={t.allGenres}
+            aria-label="כל הסוגות"
             className="rounded-xl border border-amber-300 bg-white px-3 py-2.5 text-base shadow-sm outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100 dark:border-stone-600 dark:bg-stone-800 dark:text-stone-100 sm:text-sm"
           >
-            <option value="all">{t.allGenres}</option>
+            <option value="all">כל הסוגות</option>
             {allGenres.map((g) => (
               <option key={g} value={g}>
                 {g}
