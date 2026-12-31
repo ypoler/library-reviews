@@ -352,7 +352,7 @@ export function Reviews({ variant = "adults" }: { variant?: "adults" | "kids" })
           details={details}
           onSelectBook={(title) => {
             const key = normalizeTitle(title);
-            const existing = groups.find((g) => g.key === key);
+            const existing = allGroups.find((g) => g.key === key);
             if (existing) {
               setActiveGroup(existing);
             } else {
