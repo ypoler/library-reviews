@@ -1,39 +1,43 @@
 import { useEffect, useMemo, useState } from "react";
 import { BookModal } from "../components/BookModal";
 import { GenreBadge } from "../components/GenreBadge";
+import { config } from "../config";
 import {
   ADULTS_SOURCE,
   KIDS_SOURCE,
-  LIFT_ADULTS_SOURCE,
-  LIFT_KIDS_SOURCE,
   fetchFreshDetails,
-  fetchFreshLift,
   fetchFreshReviews,
   formatAuthorDisplay,
   getCachedDetails,
-  getCachedLift,
   getCachedReviews,
   groupByBook,
-  isHttpUrl,
   normalizeTitle,
   type CatalogDetails,
-  type LiftRecommendation,
-  type RelatedBook,
 } from "../data";
 import { t } from "../strings";
 import type { Review } from "../types";
 
+const collator = new Intl.Collator("he");
+
+type CatalogBook = {
+  key: string;
+  title: string;
+  author: string;
+  genre: string;
+  coverUrl: string;
+  details: CatalogDetails;
+};
+
 export function Recommender({ variant = "adults" }: { variant?: "adults" | "kids" }) {
-  const liftSource = variant === "kids" ? LIFT_KIDS_SOURCE : LIFT_ADULTS_SOURCE;
   const reviewsSource = variant === "kids" ? KIDS_SOURCE : ADULTS_SOURCE;
 
   const [details, setDetails] = useState(() => getCachedDetails());
-  const [liftMap, setLiftMap] = useState(() => getCachedLift(liftSource));
   const [reviews, setReviews] = useState<Review[]>(
     () => getCachedReviews(reviewsSource) ?? [],
   );
   const [query, setQuery] = useState("");
-  const [selectedKey, setSelectedKey] = useState<string>("");
+  const [genre, setGenre] = useState("all");
+  const [visible, setVisible] = useState<number>(config.pageSize);
   const [modalBook, setModalBook] = useState<string | null>(null);
 
   useEffect(() => {
@@ -42,15 +46,10 @@ export function Recommender({ variant = "adults" }: { variant?: "adults" | "kids
         if (fresh.size > 0) setDetails(fresh);
       })
       .catch(() => {});
-    fetchFreshLift(liftSource)
-      .then((fresh) => {
-        if (fresh.size > 0) setLiftMap(fresh);
-      })
-      .catch(() => {});
     fetchFreshReviews(reviewsSource)
       .then((fresh) => setReviews(fresh))
       .catch(() => {});
-  }, [liftSource, reviewsSource]);
+  }, [reviewsSource]);
 
   const reviewsByBook = useMemo(() => {
     const map = new Map<string, Review[]>();
@@ -60,47 +59,50 @@ export function Recommender({ variant = "adults" }: { variant?: "adults" | "kids
     return map;
   }, [reviews]);
 
-  const catalogTitles = useMemo(() => {
+  const allBooks = useMemo(() => {
     const seen = new Set<string>();
-    const list: { key: string; title: string; author: string }[] = [];
+    const list: CatalogBook[] = [];
     for (const [key, d] of details.entries()) {
       const id = d.catalogUrl || key;
       if (seen.has(id)) continue;
       seen.add(id);
-      list.push({ key, title: key, author: d.author });
+      list.push({
+        key,
+        title: key,
+        author: d.author,
+        genre: d.genre,
+        coverUrl: d.coverUrl,
+        details: d,
+      });
     }
-    list.sort((a, b) => a.title.localeCompare(b.title, "he"));
+    list.sort((a, b) => collator.compare(a.title, b.title));
     return list;
   }, [details]);
 
-  const suggestions = useMemo(() => {
-    const q = normalizeTitle(query);
-    if (!q) return [];
-    return catalogTitles.filter((item) => item.key.includes(q)).slice(0, 12);
-  }, [catalogTitles, query]);
-
-  const selectedDetails: CatalogDetails | undefined = selectedKey
-    ? details.get(selectedKey)
-    : undefined;
-
-  const liftRecs: LiftRecommendation[] = useMemo(() => {
-    if (!selectedKey) return [];
-    const direct = liftMap.get(selectedKey);
-    if (direct && direct.length > 0) return direct;
-    const alt = details.get(selectedKey);
-    if (!alt) return [];
-    for (const [k, v] of details.entries()) {
-      if (v === alt) {
-        const found = liftMap.get(k);
-        if (found && found.length > 0) return found;
-      }
+  const allGenres = useMemo(() => {
+    const set = new Set<string>();
+    for (const b of allBooks) {
+      if (b.genre) set.add(b.genre);
     }
-    return [];
-  }, [selectedKey, liftMap, details]);
+    return [...set].sort((a, b) => collator.compare(a, b));
+  }, [allBooks]);
 
-  function openModalFor(title: string) {
-    setModalBook(title);
-  }
+  const filtered = useMemo(() => {
+    const q = normalizeTitle(query);
+    return allBooks.filter((b) => {
+      if (genre !== "all" && b.genre !== genre) return false;
+      if (!q) return true;
+      const authorDisplay = formatAuthorDisplay(b.author).toLowerCase();
+      return (
+        b.title.includes(q) ||
+        b.author.toLowerCase().includes(q) ||
+        authorDisplay.includes(q) ||
+        b.genre.toLowerCase().includes(q)
+      );
+    });
+  }, [allBooks, genre, query]);
+
+  const shown = filtered.slice(0, visible);
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -113,124 +115,129 @@ export function Recommender({ variant = "adults" }: { variant?: "adults" | "kids
         </p>
       </div>
 
-      <div className="relative mb-6">
+      <div className="mb-6 flex flex-col gap-2 sm:flex-row">
         <input
           type="search"
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
-            if (!e.target.value.trim()) setSelectedKey("");
+            setVisible(config.pageSize);
           }}
-          placeholder={t.recommenderPlaceholder}
-          className="w-full rounded-xl border border-amber-300 bg-white px-4 py-3 text-base shadow-sm outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100 dark:border-stone-600 dark:bg-stone-800 dark:text-stone-100 dark:focus:border-amber-500 dark:focus:ring-amber-900/40"
+          placeholder="חיפוש לפי שם ספר, מחבר או סוגה…"
+          className="flex-1 rounded-xl border border-amber-300 bg-white px-4 py-2.5 text-base shadow-sm outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100 dark:border-stone-600 dark:bg-stone-800 dark:text-stone-100 dark:focus:border-amber-500 dark:focus:ring-amber-900/40 sm:text-sm"
         />
-
-        {suggestions.length > 0 && normalizeTitle(query) !== selectedKey && (
-          <ul className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-xl border border-amber-200 bg-[#fffdf8] shadow-lg dark:border-stone-700 dark:bg-stone-800">
-            {suggestions.map((s) => (
-              <li key={s.key}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedKey(s.key);
-                    setQuery(s.title);
-                  }}
-                  className="flex w-full items-center justify-between px-4 py-2.5 text-right text-sm hover:bg-amber-50 dark:hover:bg-stone-700/50"
-                >
-                  <span className="font-medium text-stone-900 dark:text-stone-100" dir="auto">
-                    {s.title}
-                  </span>
-                  {s.author && (
-                    <span className="text-xs text-stone-500 dark:text-stone-400" dir="auto">
-                      {formatAuthorDisplay(s.author)}
-                    </span>
-                  )}
-                </button>
-              </li>
+        {allGenres.length > 0 && (
+          <select
+            value={genre}
+            onChange={(e) => {
+              setGenre(e.target.value);
+              setVisible(config.pageSize);
+            }}
+            aria-label={t.allGenres}
+            className="rounded-xl border border-amber-300 bg-white px-3 py-2.5 text-base shadow-sm outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100 dark:border-stone-600 dark:bg-stone-800 dark:text-stone-100 sm:text-sm"
+          >
+            <option value="all">{t.allGenres}</option>
+            {allGenres.map((g) => (
+              <option key={g} value={g}>
+                {g}
+              </option>
             ))}
-          </ul>
+          </select>
         )}
       </div>
 
-      {selectedKey && (
-        <div className="space-y-6">
-          {(selectedDetails?.series?.items.length ||
-            selectedDetails?.related?.length) ? (
-            <section className="rounded-2xl border border-amber-200 bg-[#fffdf8] p-5 shadow-sm dark:border-stone-700 dark:bg-stone-800">
-              <h2 className="mb-3 text-lg font-bold text-stone-900 dark:text-stone-50">
-                {t.recommenderAgronHeading}
-              </h2>
-              {selectedDetails.series && selectedDetails.series.items.length > 0 && (
-                <AgronStrip
-                  title={
-                    selectedDetails.series.series
-                      ? `עוד בסדרה: ${selectedDetails.series.series}`
-                      : "עוד בסדרה"
-                  }
-                  items={selectedDetails.series.items}
-                />
-              )}
-              {selectedDetails.related && selectedDetails.related.length > 0 && (
-                <AgronStrip title="אולי תאהבו גם" items={selectedDetails.related} />
-              )}
-            </section>
-          ) : null}
+      {filtered.length === 0 ? (
+        <p className="py-16 text-center text-stone-500 dark:text-stone-400">
+          {t.emptyState}
+        </p>
+      ) : (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {shown.map((b) => {
+              const bookReviews =
+                reviewsByBook.get(b.key) ??
+                b.details.reviewsKeys?.flatMap((k) => reviewsByBook.get(k) ?? []);
+              const reviewCount = bookReviews?.length ?? 0;
+              const author = formatAuthorDisplay(b.author);
+              return (
+                <div
+                  key={b.key}
+                  className="overflow-hidden rounded-xl border border-amber-200 bg-[#fffdf8] shadow-sm dark:border-stone-700 dark:bg-stone-800"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setModalBook(b.title)}
+                    className="flex w-full items-stretch gap-4 p-4 text-right transition hover:bg-amber-50/40 dark:hover:bg-stone-700/30"
+                  >
+                    {b.coverUrl ? (
+                      <img
+                        src={b.coverUrl}
+                        alt={b.title}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="w-16 flex-none rounded-md object-cover shadow-md sm:w-20"
+                      />
+                    ) : (
+                      <div
+                        aria-hidden
+                        className="relative flex w-16 flex-none items-center justify-center rounded-md bg-gradient-to-b from-amber-500 to-orange-700 p-1.5 shadow-md sm:w-20"
+                      >
+                        <span className="absolute inset-y-1.5 start-1 w-1 rounded-full bg-white/25" />
+                        <span
+                          className="line-clamp-4 text-center text-xs font-bold leading-tight text-white/95"
+                          dir="auto"
+                        >
+                          {b.title.split(/\s+/).slice(0, 3).join(" ")}
+                        </span>
+                      </div>
+                    )}
 
-          <section className="rounded-2xl border border-amber-200 bg-[#fffdf8] p-5 shadow-sm dark:border-stone-700 dark:bg-stone-800">
-            <h2 className="mb-3 text-lg font-bold text-stone-900 dark:text-stone-50">
-              {t.recommenderLiftHeading}
-            </h2>
-            {liftRecs.length === 0 ? (
-              <p className="text-sm text-stone-500 dark:text-stone-400">
-                {t.recommenderEmpty}
-              </p>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {liftRecs.map((rec) => {
-                  const d = details.get(normalizeTitle(rec.target));
-                  return (
-                    <button
-                      key={rec.target}
-                      type="button"
-                      onClick={() => openModalFor(rec.target)}
-                      className="flex items-stretch gap-3 rounded-xl border border-amber-200/80 bg-white p-3 text-right shadow-xs transition hover:border-amber-400 hover:bg-amber-50/40 dark:border-stone-700 dark:bg-stone-900/40 dark:hover:border-amber-500"
-                    >
-                      {d?.coverUrl ? (
-                        <img
-                          src={d.coverUrl}
-                          alt={rec.target}
-                          loading="lazy"
-                          referrerPolicy="no-referrer"
-                          className="h-20 w-14 flex-none rounded object-cover shadow-sm"
-                        />
-                      ) : (
-                        <div className="flex h-20 w-14 flex-none items-center justify-center rounded bg-amber-100 text-xs font-bold text-amber-800 dark:bg-stone-700 dark:text-stone-200">
-                          {rec.target.slice(0, 1)}
+                    <div className="flex min-w-0 flex-1 flex-col justify-center">
+                      <h3
+                        className="truncate text-lg font-bold text-stone-900 dark:text-stone-50"
+                        dir="auto"
+                      >
+                        {b.title}
+                      </h3>
+                      {author && (
+                        <p
+                          className="mt-0.5 truncate text-sm text-stone-500 dark:text-stone-400"
+                          dir="auto"
+                        >
+                          {author}
+                        </p>
+                      )}
+                      {(b.genre || reviewCount > 0) && (
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                          {b.genre && <GenreBadge value={b.genre} />}
+                          {reviewCount > 0 && (
+                            <span className="inline-flex items-center rounded-full bg-amber-100/80 px-2 py-0.5 text-[11px] font-medium text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
+                              {reviewCount === 1
+                                ? "💬 ביקורת אחת"
+                                : `💬 ${reviewCount} ביקורות`}
+                            </span>
+                          )}
                         </div>
                       )}
-                      <div className="flex min-w-0 flex-1 flex-col justify-center">
-                        <div className="truncate font-bold text-stone-900 dark:text-stone-100" dir="auto">
-                          {rec.target}
-                        </div>
-                        {d?.author && (
-                          <div className="truncate text-xs text-stone-500 dark:text-stone-400" dir="auto">
-                            {formatAuthorDisplay(d.author)}
-                          </div>
-                        )}
-                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                          {d?.genre && <GenreBadge value={d.genre} />}
-                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
-                            ליפט {rec.lift.toFixed(1)}
-                          </span>
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-        </div>
+                    </div>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+
+          {visible < filtered.length && (
+            <div className="mt-6 text-center">
+              <button
+                type="button"
+                onClick={() => setVisible((v) => v + config.pageSize)}
+                className="rounded-lg bg-amber-700 px-5 py-2 text-sm font-medium text-white hover:bg-amber-800 dark:bg-amber-600 dark:hover:bg-amber-500"
+              >
+                {t.loadMore}
+              </button>
+            </div>
+          )}
+        </>
       )}
 
       {modalBook && (() => {
@@ -257,47 +264,6 @@ export function Recommender({ variant = "adults" }: { variant?: "adults" | "kids
           />
         );
       })()}
-    </div>
-  );
-}
-
-function AgronStrip({ title, items }: { title: string; items: RelatedBook[] }) {
-  return (
-    <div className="mt-3 first:mt-0">
-      <h3 className="mb-2 text-xs font-semibold text-stone-500 dark:text-stone-400">
-        {title}
-      </h3>
-      <div className="flex gap-2.5 overflow-x-auto pb-1">
-        {items.map((item) => (
-          <a
-            key={item.id}
-            href={`https://nmonosson.agronplus.org/title-details/?title_no=${encodeURIComponent(item.id)}`}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="group flex w-20 flex-none flex-col items-center text-center"
-          >
-            {item.cover && isHttpUrl(item.cover) ? (
-              <img
-                src={item.cover}
-                alt={item.title}
-                loading="lazy"
-                referrerPolicy="no-referrer"
-                className="h-24 w-16 rounded object-cover shadow-sm ring-1 ring-stone-200 transition group-hover:scale-105 dark:ring-stone-700"
-              />
-            ) : (
-              <div className="flex h-24 w-16 items-center justify-center rounded bg-amber-100 text-xs font-bold text-amber-800 dark:bg-stone-700 dark:text-stone-200">
-                {item.title.slice(0, 1)}
-              </div>
-            )}
-            <span
-              className="mt-1 line-clamp-2 text-[11px] leading-tight text-stone-700 group-hover:text-amber-700 group-hover:underline dark:text-stone-300 dark:group-hover:text-amber-400"
-              dir="auto"
-            >
-              {item.title}
-            </span>
-          </a>
-        ))}
-      </div>
     </div>
   );
 }
