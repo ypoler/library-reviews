@@ -163,9 +163,9 @@ export function Recommender({ variant = "adults" }: { variant?: "adults" | "kids
           aria-label={t.searchScopeLabel}
           className={FIELD}
         >
-          <option value="all">{t.scopeAll}</option>
-          <option value="book">{t.scopeBook}</option>
-          <option value="author">{t.scopeAuthor}</option>
+          <option value="all">{t.searchScopeAll}</option>
+          <option value="book">{t.searchScopeBook}</option>
+          <option value="author">{t.searchScopeAuthor}</option>
         </select>
 
         <input
@@ -186,10 +186,10 @@ export function Recommender({ variant = "adults" }: { variant?: "adults" | "kids
               setGenre(e.target.value);
               setVisible(config.pageSize);
             }}
-            aria-label="כל הסוגות"
+            aria-label={t.genreLabel}
             className={FIELD}
           >
-            <option value="all">כל הסוגות</option>
+            <option value="all">{t.genreAll}</option>
             {allGenres.map((g) => (
               <option key={g} value={g}>
                 {g}
