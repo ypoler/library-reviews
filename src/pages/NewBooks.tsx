@@ -3,6 +3,7 @@ import { BookModal } from "../components/BookModal";
 import { GenreBadge } from "../components/GenreBadge";
 import {
   ADULTS_SOURCE,
+  KIDS_SOURCE,
   fetchFreshDetails,
   fetchFreshNewBooks,
   fetchFreshReviews,
@@ -49,9 +50,10 @@ function parseHebrewMonth(label: string): number {
 export function NewBooks() {
   const [books, setBooks] = useState<NewBook[]>(() => getCachedNewBooks());
   const [details, setDetails] = useState(() => getCachedDetails());
-  const [reviews, setReviews] = useState<Review[]>(
-    () => getCachedReviews(ADULTS_SOURCE) ?? [],
-  );
+  const [reviews, setReviews] = useState<Review[]>(() => [
+    ...(getCachedReviews(ADULTS_SOURCE) ?? []),
+    ...(getCachedReviews(KIDS_SOURCE) ?? []),
+  ]);
   const [selectedMonth, setSelectedMonth] = useState<string>("");
   const [activeBook, setActiveBook] = useState<NewBook | null>(null);
 
@@ -64,9 +66,10 @@ export function NewBooks() {
         if (fresh.size > 0) setDetails(fresh);
       })
       .catch(() => {});
-    fetchFreshReviews(ADULTS_SOURCE)
-      .then((fresh) => setReviews(fresh))
-      .catch(() => {});
+    Promise.all([
+      fetchFreshReviews(ADULTS_SOURCE).catch(() => []),
+      fetchFreshReviews(KIDS_SOURCE).catch(() => []),
+    ]).then(([adults, kids]) => setReviews([...adults, ...kids]));
   }, []);
 
   const reviewsByBook = useMemo(() => {
@@ -233,6 +236,10 @@ export function NewBooks() {
             defaultReviewsOpen={false}
             series={d?.series}
             related={d?.related}
+            details={details}
+            onSelectBook={(title) =>
+              setActiveBook({ book: title, author: "", month: activeBook.month })
+            }
             onClose={() => setActiveBook(null)}
           />
         );

@@ -23,7 +23,7 @@ HUB_TAB = "enriched_books"
 LOG_TAB = "enriched_log"
 RUNS_TAB = "enriched_runs"
 OVERRIDES_TAB = "src_bookname_overrides"
-OVERRIDES_HEADERS = ["מקור", "כותרת מקורית", "מזהה כותר"]
+OVERRIDES_HEADERS = ["מקור", "כותרת מקורית", "מחבר", "מזהה כותר"]
 RUNS_HEADERS = [
     "תאריך התחלה",
     "מקור",
@@ -177,13 +177,17 @@ def pick_match(raw_title: str, raw_author: str, cards: list[dict]) -> tuple[str,
     candidates = titled or cards
     if len(candidates) == 1:
         return "ok", candidates[0]
+    if raw_author:
+        by_author = [c for c in candidates if authors_overlap(raw_author, c["author"])]
+        if len(by_author) == 1:
+            return "ok", by_author[0]
+        if by_author:
+            exact_author = [c for c in by_author if normalize_title(c["catalog_title"]) == nt]
+            if len(exact_author) == 1:
+                return "ok", exact_author[0]
     exact = [c for c in candidates if normalize_title(c["catalog_title"]) == nt]
     if len(exact) == 1:
         return "ok", exact[0]
-    if raw_author:
-        by_author = [c for c in (exact or candidates) if authors_overlap(raw_author, c["author"])]
-        if len(by_author) == 1:
-            return "ok", by_author[0]
     return "fail", f"התאמה לא חד-משמעית ({len(candidates)} תוצאות)"
 
 
@@ -299,15 +303,15 @@ def collect_source_items(ss: gspread.Spreadsheet, src_name: str) -> list[tuple[s
         print(f"Source {cfg['tab']}: tab not found, skipping")
         return []
     title_cols = cfg.get("title_cols") or [cfg["title_col"]]
-    seen: set[str] = set()
+    seen: set[tuple[str, str]] = set()
     items: list[tuple[str, str]] = []
     for row in rows:
         author = str(row.get(cfg["author_col"], "")).strip() if cfg["author_col"] else ""
         for col in title_cols:
             title = str(row.get(col, "")).strip()
-            if not title or title in seen:
+            if not title or (title, author) in seen:
                 continue
-            seen.add(title)
+            seen.add((title, author))
             items.append((title, author))
     print(f"Source {cfg['tab']}: {len(rows)} rows -> {len(items)} unique titles")
     if rows and not items:
@@ -324,7 +328,7 @@ def ensure_tab(ss: gspread.Spreadsheet, title: str, headers: list[str]) -> gspre
         return ws
 
 
-def load_overrides(ss: gspread.Spreadsheet) -> dict[tuple[str, str], str]:
+def load_overrides(ss: gspread.Spreadsheet) -> dict[tuple[str, str, str], str]:
     ws = ensure_tab(ss, OVERRIDES_TAB, OVERRIDES_HEADERS)
     label_to_src = {cfg["label"]: s_name for s_name, cfg in SOURCES.items()}
     label_to_src.update(
@@ -335,14 +339,15 @@ def load_overrides(ss: gspread.Spreadsheet) -> dict[tuple[str, str], str]:
             "ליפט": "correlations_adults",
         }
     )
-    overrides: dict[tuple[str, str], str] = {}
+    overrides: dict[tuple[str, str, str], str] = {}
     for row in ws.get_all_records():
         raw_src = str(row.get("מקור", "")).strip()
         src = raw_src if raw_src in SOURCES else label_to_src.get(raw_src, "")
         title = str(row.get("כותרת מקורית", "")).strip()
+        author = str(row.get("מחבר", "")).strip()
         cid = str(row.get("מזהה כותר", "")).strip()
         if src and title and cid:
-            overrides[(src, title)] = cid
+            overrides[(src, title, author)] = cid
     return overrides
 
 
@@ -361,7 +366,7 @@ def main() -> None:
     )
     ss = gc.open_by_key(SPREADSHEET_ID)
     hub_ws = ensure_tab(ss, HUB_TAB, HUB_HEADERS)
-    log_ws = ensure_tab(ss, LOG_TAB, ["זמן", "מקור", "כותרת מקורית", "סטטוס", "פירוט"])
+    log_ws = ensure_tab(ss, LOG_TAB, ["זמן", "מקור", "כותרת מקורית", "מחבר", "סטטוס", "פירוט"])
     overrides = load_overrides(ss)
 
     hub_values = hub_ws.get_all_values()
@@ -399,7 +404,9 @@ def main() -> None:
     for s_name, raw_title, raw_author in pending[: args.limit]:
         cfg = SOURCES[s_name]
         try:
-            override_cid = overrides.get((s_name, raw_title))
+            override_cid = overrides.get((s_name, raw_title, raw_author)) or overrides.get(
+                (s_name, raw_title, "")
+            )
             if override_cid:
                 cid = override_cid
                 status_val = "OK (override)"
@@ -410,7 +417,7 @@ def main() -> None:
                 cards = search_catalog(session, raw_title)
                 status, result = pick_match(raw_title, raw_author, cards)
                 if status != "ok":
-                    logs.append([now_str, cfg["label"], raw_title, "would_fail" if args.dry_run else "fail", str(result)])
+                    logs.append([now_str, cfg["label"], raw_title, raw_author, "would_fail" if args.dry_run else "fail", str(result)])
                     print(f"[FAIL] {cfg['label']} | {raw_title} -> {result}")
                     continue
                 card = result  # type: ignore[assignment]
@@ -450,7 +457,7 @@ def main() -> None:
                 print(f"[{tag}] {cfg['label']} | {raw_title} -> {cid}")
             time.sleep(0.25)
         except Exception as exc:
-            logs.append([now_str, cfg["label"], raw_title, "would_fail" if args.dry_run else "fail", str(exc)])
+            logs.append([now_str, cfg["label"], raw_title, raw_author, "would_fail" if args.dry_run else "fail", str(exc)])
             print(f"[ERROR] {cfg['label']} | {raw_title} -> {exc}")
 
     if not args.dry_run:

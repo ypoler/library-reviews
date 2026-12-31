@@ -13,6 +13,7 @@ import {
   getCachedDetails,
   getCachedReviews,
   groupByBook,
+  normalizeTitle,
 } from "../data";
 import { t } from "../strings";
 import type { BookGroup, Review } from "../types";
@@ -348,6 +349,28 @@ export function Reviews({ variant = "adults" }: { variant?: "adults" | "kids" })
           defaultReviewsOpen={true}
           series={details.get(activeGroup.key)?.series}
           related={details.get(activeGroup.key)?.related}
+          details={details}
+          onSelectBook={(title) => {
+            const key = normalizeTitle(title);
+            const existing = groups.find((g) => g.key === key);
+            if (existing) {
+              setActiveGroup(existing);
+            } else {
+              const d = details.get(key);
+              setActiveGroup({
+                key,
+                book: title,
+                author: d?.author ?? "",
+                reviews: [],
+                count: 0,
+                avgScore: 0,
+                latest: 0,
+                genres: d?.genre ? [d.genre] : [],
+                summary: d?.summary,
+                catalogUrl: d?.catalogUrl,
+              });
+            }
+          }}
           onClose={() => setActiveGroup(null)}
         />
       )}

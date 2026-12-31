@@ -251,6 +251,8 @@ export function Recommender({ variant = "adults" }: { variant?: "adults" | "kids
             defaultReviewsOpen={false}
             series={d?.series}
             related={d?.related}
+            details={details}
+            onSelectBook={(title) => setModalBook(title)}
             onClose={() => setModalBook(null)}
           />
         );
