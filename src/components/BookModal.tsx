@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { config } from "../config";
-import { formatAuthorDisplay, isHttpUrl, normalizeTitle, type CatalogDetails, type RelatedBook, type SeriesInfo } from "../data";
+import { formatAuthorDisplay, isHttpUrl, normalizeTitle, type CatalogDetails, type LiftRecommendation, type RelatedBook, type SeriesInfo } from "../data";
 import type { Review } from "../types";
 import { GenreBadge } from "./GenreBadge";
 import { RankBadge } from "./RankBadge";
@@ -44,6 +44,7 @@ export type BookModalProps = {
   defaultReviewsOpen?: boolean;
   series?: SeriesInfo;
   related?: RelatedBook[];
+  liftRecs?: LiftRecommendation[];
   details?: Map<string, CatalogDetails>;
   onSelectBook?: (title: string) => void;
   onClose: () => void;
@@ -61,6 +62,7 @@ export function BookModal({
   defaultReviewsOpen = false,
   series,
   related,
+  liftRecs,
   details,
   onSelectBook,
   onClose,
@@ -255,6 +257,19 @@ export function BookModal({
           <BookStrip
             title="אולי תאהבו גם"
             items={related}
+            details={details}
+            onSelectBook={onSelectBook}
+          />
+        )}
+
+        {liftRecs && liftRecs.length > 0 && (
+          <BookStrip
+            title="קוראים ששאלו ספר זה שאלו גם"
+            items={liftRecs.map((r) => ({
+              id: r.target,
+              title: r.target,
+              cover: details?.get(normalizeTitle(r.target))?.coverUrl,
+            }))}
             details={details}
             onSelectBook={onSelectBook}
           />

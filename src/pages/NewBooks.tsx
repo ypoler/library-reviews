@@ -4,11 +4,14 @@ import { GenreBadge } from "../components/GenreBadge";
 import {
   ADULTS_SOURCE,
   KIDS_SOURCE,
+  LIFT_ADULTS_SOURCE,
   fetchFreshDetails,
+  fetchFreshLift,
   fetchFreshNewBooks,
   fetchFreshReviews,
   formatAuthorDisplay,
   getCachedDetails,
+  getCachedLift,
   getCachedNewBooks,
   getCachedReviews,
   groupByBook,
@@ -50,6 +53,7 @@ function parseHebrewMonth(label: string): number {
 export function NewBooks() {
   const [books, setBooks] = useState<NewBook[]>(() => getCachedNewBooks());
   const [details, setDetails] = useState(() => getCachedDetails());
+  const [liftMap, setLiftMap] = useState(() => getCachedLift(LIFT_ADULTS_SOURCE));
   const [reviews, setReviews] = useState<Review[]>(() => [
     ...(getCachedReviews(ADULTS_SOURCE) ?? []),
     ...(getCachedReviews(KIDS_SOURCE) ?? []),
@@ -70,6 +74,11 @@ export function NewBooks() {
       fetchFreshReviews(ADULTS_SOURCE).catch(() => []),
       fetchFreshReviews(KIDS_SOURCE).catch(() => []),
     ]).then(([adults, kids]) => setReviews([...adults, ...kids]));
+    fetchFreshLift(LIFT_ADULTS_SOURCE)
+      .then((fresh) => {
+        if (fresh.size > 0) setLiftMap(fresh);
+      })
+      .catch(() => {});
   }, []);
 
   const reviewsByBook = useMemo(() => {
@@ -236,6 +245,7 @@ export function NewBooks() {
             defaultReviewsOpen={false}
             series={d?.series}
             related={d?.related}
+            liftRecs={liftMap.get(normalizeTitle(activeBook.book))}
             details={details}
             onSelectBook={(title) =>
               setActiveBook({ book: title, author: "", month: activeBook.month })

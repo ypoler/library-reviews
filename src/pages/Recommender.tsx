@@ -5,10 +5,14 @@ import { config } from "../config";
 import {
   ADULTS_SOURCE,
   KIDS_SOURCE,
+  LIFT_ADULTS_SOURCE,
+  LIFT_KIDS_SOURCE,
   fetchFreshDetails,
+  fetchFreshLift,
   fetchFreshReviews,
   formatAuthorDisplay,
   getCachedDetails,
+  getCachedLift,
   getCachedReviews,
   groupByBook,
   normalizeTitle,
@@ -30,8 +34,10 @@ type CatalogBook = {
 
 export function Recommender({ variant = "adults" }: { variant?: "adults" | "kids" }) {
   const reviewsSource = variant === "kids" ? KIDS_SOURCE : ADULTS_SOURCE;
+  const liftSource = variant === "kids" ? LIFT_KIDS_SOURCE : LIFT_ADULTS_SOURCE;
 
   const [details, setDetails] = useState(() => getCachedDetails());
+  const [liftMap, setLiftMap] = useState(() => getCachedLift(liftSource));
   const [reviews, setReviews] = useState<Review[]>(
     () => getCachedReviews(reviewsSource) ?? [],
   );
@@ -49,7 +55,12 @@ export function Recommender({ variant = "adults" }: { variant?: "adults" | "kids
     fetchFreshReviews(reviewsSource)
       .then((fresh) => setReviews(fresh))
       .catch(() => {});
-  }, [reviewsSource]);
+    fetchFreshLift(liftSource)
+      .then((fresh) => {
+        if (fresh.size > 0) setLiftMap(fresh);
+      })
+      .catch(() => {});
+  }, [liftSource, reviewsSource]);
 
   const reviewsByBook = useMemo(() => {
     const map = new Map<string, Review[]>();
@@ -258,6 +269,7 @@ export function Recommender({ variant = "adults" }: { variant?: "adults" | "kids
             defaultReviewsOpen={false}
             series={d?.series}
             related={d?.related}
+            liftRecs={liftMap.get(key)}
             details={details}
             onSelectBook={(title) => setModalBook(title)}
             onClose={() => setModalBook(null)}

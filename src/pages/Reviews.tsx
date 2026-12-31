@@ -6,11 +6,15 @@ import { config } from "../config";
 import {
   ADULTS_SOURCE,
   KIDS_SOURCE,
+  LIFT_ADULTS_SOURCE,
+  LIFT_KIDS_SOURCE,
   applyCatalogDetails,
   fetchFreshDetails,
+  fetchFreshLift,
   fetchFreshReviews,
   formatAuthorDisplay,
   getCachedDetails,
+  getCachedLift,
   getCachedReviews,
   groupByBook,
   normalizeTitle,
@@ -47,6 +51,8 @@ export function Reviews({ variant = "adults" }: { variant?: "adults" | "kids" })
   );
   const [reviews, setReviews] = useState<Review[]>([]);
   const [details, setDetails] = useState(() => getCachedDetails());
+  const liftSource = variant === "kids" ? LIFT_KIDS_SOURCE : LIFT_ADULTS_SOURCE;
+  const [liftMap, setLiftMap] = useState(() => getCachedLift(liftSource));
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<Scope>("all");
   const [genre, setGenre] = useState<string>("all");
@@ -81,6 +87,12 @@ export function Reviews({ variant = "adults" }: { variant?: "adults" | "kids" })
       .catch(() => {
         /* catalog details are optional */
       });
+
+    fetchFreshLift(liftSource)
+      .then((fresh) => {
+        if (fresh.size > 0) setLiftMap(fresh);
+      })
+      .catch(() => {});
   }
 
   // Reload whenever the source changes (e.g. navigating adults <-> kids).
@@ -349,6 +361,7 @@ export function Reviews({ variant = "adults" }: { variant?: "adults" | "kids" })
           defaultReviewsOpen={true}
           series={details.get(activeGroup.key)?.series}
           related={details.get(activeGroup.key)?.related}
+          liftRecs={liftMap.get(activeGroup.key)}
           details={details}
           onSelectBook={(title) => {
             const key = normalizeTitle(title);
